@@ -1,4 +1,4 @@
-# Build the Quarto book (CoCalc edition) and publish it to GitHub Pages.
+# Build the Quarto book and publish it to GitHub Pages.
 # - Every push to quarto or master builds the book (a check that nothing is broken).
 # - Only pushes to master publish it, to the gh-pages branch.
 # Code results come from the committed _freeze/ folder (rendered locally with the
@@ -7,7 +7,7 @@ name: Quarto book
 
 on:
   push:
-    branches: [master, quarto]
+    branches: [master, quarto, v3.1]
   workflow_dispatch:
 
 permissions:
@@ -19,11 +19,11 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - uses: quarto-dev/quarto-actions/setup@v2
-      - name: Render (CoCalc edition)
-        run: quarto render --profile cocalc
+      - name: Render
+        run: quarto render
       - uses: actions/upload-artifact@v4
         with:
-          name: primer-cocalc-html
+          name: primer-html
           path: _book
       - name: Publish to GitHub Pages (master only)
         if: github.ref == 'refs/heads/master'

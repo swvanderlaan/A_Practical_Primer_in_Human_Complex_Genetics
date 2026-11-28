@@ -7,7 +7,6 @@
 source("scripts/functions.R")
 source("scripts/colors.R")
 source("scripts/packages.R")
-
 ```
 
 ```{r, include = FALSE}
@@ -22,11 +21,12 @@ if(!knitr:::is_html_output())
 ```{r, message = FALSE, warning = FALSE, echo = FALSE, eval = TRUE, include = FALSE}
 #| label: getting_started
 # general setting to apply to all chunks - can be overrode per chunk.
-opts_chunk$set(echo = FALSE, 
+opts_chunk$set(echo = TRUE, 
                warning = FALSE, 
                message = FALSE, 
                out.width = "85%", 
                fig.align = "center", 
+               root.dir = "~/git/swvanderlaan/A_Practical_Primer_in_Human_Complex_Genetics/data",
                tidy = FALSE)
 ```
 
@@ -57,32 +57,27 @@ Let's start by using `PLINK` to converting the datasets to a lighter, binary for
 
 ### Setting the stage
 
-Make sure you are in the right directory. Do you remember how to get there?
+Make sure you are in the right directory. _Do you remember how to get there?_
 
-**Standalone**</br>
-When you are using the **Standalone** version of this book and followed the instructions to download the data, you can use the following command to get to the right directory:
-
-```{.bash filename="Terminal"}
-cd ~/Desktop/practical
-```
-
-Next, we'll make a project directory.
+Everything in this primer happens in one working folder, `~/primer`, which you made in @sec-working-environment (on CoCalc: @sec-course-cocalc). It contains the `data` folder with everything you need. In the Terminal window you type the following:
 
 ```{.bash filename="Terminal"}
-mkdir -p -v ~/Desktop/practical/dummy_project
+cd ~/primer
+pwd
 ```
 
-**CoCalc**</br>
-When you are using the **CoCalc** for the course, you don't need to go to a directory, you simply create a new `dummy_project` directory in your current directory, which is `$HOME` (also known as `~`).
+`pwd` ('print working directory') shows where you are; it should end in `/primer`.
+
+Start by creating a project directory for your results. 
 
 ```{.bash filename="Terminal"}
 mkdir -p -v dummy_project
 ```
 
-In **CoCalc** all the data is stored in the `data/shared` directory. So, if you do the following:
+All the data is stored in the `data` directory. So, if you do the following:
 
 ```{.bash filename="Terminal"}
-ls ~/data/shared
+ls data
 ```
 
 You will see this:
@@ -93,7 +88,7 @@ dummy_project  gwas  rawdata  readme.txt  readme.wtccc1.txt  ref_1kg_phase1_all 
 
 (in blue the directories, in black the files)
 
-- The `dummy_project` in `~/data/shared` contains all the results from this practical primer. You're not going to use that, if all is well, because you're going to do it yourself in the following Chapters. 
+- The `dummy_project` in `data` contains all the results from this practical primer. You're not going to use that, if all is well, because you're going to do it yourself in the following Chapters. 
 - The `gwas` directory contains the data from the dummy GWAS we will perform. 
 - The `rawdata` directory contains the dummy data we will use. 
 - The `ref_1kg_phase1_all` directory contains the reference data from the 1000 Genomes Project. 
@@ -107,7 +102,7 @@ dummy_project  gwas  rawdata  readme.txt  readme.wtccc1.txt  ref_1kg_phase1_all 
 Let's convert the `.ped`/`.map` files to the binary-format. First check that both files are unpacked; `PLINK` needs `raw-GWA-data.ped` _and_ `raw-GWA-data.map`.
 
 ```{.bash filename="Terminal"}
-ls ~/data/shared/rawdata/
+ls data/rawdata/
 ```
 
 ::: {.callout-tip}
@@ -117,16 +112,8 @@ If you only see a compressed file (for example `raw-GWA-data.map.gz` or a `.zip`
 Now convert the data.
 
 ```{.bash filename="Terminal"}
-plink --file rawdata/raw-GWA-data --make-bed --out dummy_project/rawdata
+plink --file data/rawdata/raw-GWA-data --make-bed --out dummy_project/rawdata
 ```
-
-The **CoCalc** version would be something like this:
-
-```{.bash filename="Terminal"}
-plink --file ~/data/shared/rawdata/raw-GWA-data --make-bed --out dummy_project/rawdata
-```
-
-> This was the last time I pointed to the difference in paths between the standalone and the CoCalc version. From now on, I will only show the standalone version. If you are using the CoCalc version, please remember to adjust the paths accordingly.
 
 Let's review the `.log`-file for a bit. It should look something like this:
 

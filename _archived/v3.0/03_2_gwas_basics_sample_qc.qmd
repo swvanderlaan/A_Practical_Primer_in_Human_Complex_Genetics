@@ -1,10 +1,19 @@
-# Sample QC {#sec-gwas-basics-sample-qc-cocalc}
+# Sample QC {#sec-gwas-basics-sample-qc}
 <!-- ![](img/gwas_dummy/gwas_sample_qc.png){width=70%} -->
 ```{r, message = FALSE, warning = FALSE, echo = FALSE, eval = TRUE, include = FALSE}
 #| label: load-functions-packages
-source("scripts/functions.R")
-source("scripts/colors.R")
-source("scripts/packages.R")
+# source("scripts/functions.R")
+# source("scripts/colors.R")
+# source("scripts/packages.R")
+
+library(rmarkdown)
+library(flextable)
+library(knitr)
+library(kableExtra)
+library(webshot)
+library(webshot2)
+library(formatR)
+library(tinytex)
 ```
 
 ```{r, include = FALSE}
@@ -19,7 +28,7 @@ if(!knitr:::is_html_output())
 ```{r, message = FALSE, warning = FALSE, echo = FALSE, eval = TRUE, include = FALSE}
 #| label: getting_started
 # general setting to apply to all chunks - can be overrode per chunk.
-opts_chunk$set(echo = TRUE, 
+opts_chunk$set(echo = FALSE, 
                warning = FALSE, 
                message = FALSE, 
                out.width = "85%", 
@@ -53,27 +62,42 @@ We need to get a list of individuals with discordant sex data.
 cat dummy_project/rawdata.sexcheck | awk '$5 =="STATUS" || $5 =="PROBLEM"'  > dummy_project/rawdata.sexprobs.txt
 ```
 
-Let's have a look at the results in `R` in the Terminal.
+Let's have a look at the results.
 
 ```{.bash filename="Terminal"}
 cat dummy_project/rawdata.sexprobs.txt
 ```
 
 ```{r, eval = FALSE}
-#| label: sex-issues
+#| label: load-sex-issues
 #| filename: "R"
-sexissues <- data.table::fread("dummy_project/rawdata.sexprobs.txt")
-```
+library("data.table")
 
-```{r, eval = TRUE, warning = FALSE, echo = FALSE, include = FALSE}
-#| label: sex-issues-book
-# to test the book locally
-sexissues <- data.table::fread("data/dummy_project/rawdata.sexprobs.txt")
+COURSE_loc = "~/Desktop/practical" # getwd()
+
+sexissues <- data.table::fread(paste0(COURSE_loc,"/dummy_project/rawdata.sexprobs.txt"))
+
 ```
 
 ```{r, echo = FALSE, eval = TRUE}
+#| label: load-sex-issues-book
+COURSE_loc <- "data"  # book build: the course data in this repository
+library("data.table")
+
+
+sexissues <- data.table::fread(paste0(COURSE_loc,"/dummy_project/rawdata.sexprobs.txt"))
+
+```
+
+```{r, echo = FALSE, eval = TRUE}
+#| label: sex-issues-book
+sexissues <- data.table::fread("data/dummy_project/rawdata.sexprobs.txt")
+```
+
+```{r, eval = TRUE}
 #| label: tbl-sexissues
 #| tbl-cap: "Sex issues."
+#| filename: "R"
 library("flextable")
 ft <- flextable(
   sexissues,
@@ -109,22 +133,14 @@ plink --bfile dummy_project/rawdata --missing --out dummy_project/rawdata
 
 This produces two files, `rawdata/rawdata.imiss` and `rawdata/rawdata.lmiss`. In the `.imiss`-file the _N_MISS_ column denotes the number of missing SNPs, and the _F_MISS_ column denotes the proportion of missing SNPs per individual.
 
+
 ```{r, eval = FALSE}
 #| label: load-sample-callrate
 #| filename: "R"
-raw_IMISS <- data.table::fread("dummy_project/rawdata.imiss")
-raw_IMISS$callrate <- 1 - raw_IMISS$F_MISS
-```
-
-```{r, eval = FALSE, echo = FALSE, include = FALSE}
-#| label: load-sample-callrate-book
-# to test the book locally
-raw_IMISS <- data.table::fread("data/dummy_project/rawdata.imiss")
+raw_IMISS <- data.table::fread(paste0(COURSE_loc, "/dummy_project/rawdata.imiss"))
 
 raw_IMISS$callrate <- 1 - raw_IMISS$F_MISS
 ```
-
-Now you can plot these missing genotypes per samples, the 'sample call rate'. 
 
 ```{r, eval = FALSE, message = FALSE, warning = FALSE}
 #| label: sample-callrate
@@ -138,15 +154,16 @@ ggpubr::gghistogram(raw_IMISS, x = "callrate",
                     xlab = "per sample call rate") +
   ggplot2::geom_vline(xintercept = 0.95, linetype = "dashed",
                 color = "#E55738", size = 1)
-ggplot2::ggsave("dummy_project/gwas-qc-sample-call-rate.png",
+ggplot2::ggsave(paste0(COURSE_loc, "/dummy_project/gwas-qc-sample-call-rate.png"),
        plot = ggplot2::last_plot(), width = 7, height = 5, units = "in")
 ```
 
 The grey dashed line in @fig-showsamplecallrate indicates the mean call rate, while the red dashed line indicates the threshold we had determined above.
 
-```{r, fig.align = 'center', fig.show = TRUE, eval = TRUE, echo = FALSE}
+```{r, fig.align = 'center', fig.show = TRUE, eval = TRUE}
 #| label: fig-showsamplecallrate
 #| fig-cap: "Per sample call rate."
+#| echo: false
 knitr::include_graphics("img/gwas_dummy/gwas-qc-sample-callrate.png")
 ```
 
@@ -190,7 +207,7 @@ plink --bfile dummy_project/rawdata \
 --autosome \
 --maf 0.10 --geno 0.10 --hwe 1e-3 \
 --indep-pairwise 100 10 0.2 \
---exclude range ~/data/shared/support/exclude_problematic_range.txt \
+--exclude range support/exclude_problematic_range.txt \
 --make-bed --out dummy_project/rawdata.clean.temp
 ```
 
@@ -200,7 +217,7 @@ Third, exclude the pruned SNPs. Note, how we include a file to exclude high-LD f
 
 ```{.bash filename="Terminal"}
 plink --bfile dummy_project/rawdata.clean.temp \
---extract ~/data/shared/rawdata/raw-GWA-data.prune.in \
+--extract rawdata/raw-GWA-data.prune.in \
 --make-bed --out dummy_project/rawdata.clean.ultraclean.temp
 ```
 
@@ -230,21 +247,11 @@ This creates the file `dummy_project/rawdata.clean.ultraclean.het`, in which the
 
 Often there is a correlation between heterozygosity rate and missing data. Thus, we should plot the observed heterozygosity rate per individual on the x-axis and the proportion of missing SNP, that is the 'SNP call rate', per individuals on the y-axis (@fig-showheterozygosity).
 
-```{r, eval = FALSE, warning = FALSE}
+```{r, eval = FALSE, warning = TRUE}
 #| label: load-heterozygosity
 #| filename: "R"
-raw_HET <- data.table::fread("dummy_project/rawdata.clean.ultraclean.het")
-```
+raw_HET <- data.table::fread(paste0(COURSE_loc, "/dummy_project/rawdata.clean.ultraclean.het"))
 
-```{r, eval = FALSE, echo = FALSE, include = FALSE}
-#| label: load-heterozygosity-book
-# to test the book locally
-raw_HET <- data.table::fread("data/dummy_project/rawdata.clean.ultraclean.het")
-```
-
-```{r, eval = FALSE, warning = FALSE}
-#| label: load-heterozygosity-calc
-#| filename: "R"
 raw_IMISS$logF_MISS = log10(raw_IMISS$F_MISS)
 prop_miss = -1.522879
 
@@ -257,6 +264,7 @@ raw_IMISSHET$FID.y <- NULL
 colnames(raw_IMISSHET)[colnames(raw_IMISSHET)=="FID.x"] <- "FID"
 
 colors  <- densCols(raw_IMISSHET$logF_MISS, raw_IMISSHET$meanHet)
+
 ```
 
 
@@ -264,8 +272,7 @@ colors  <- densCols(raw_IMISSHET$logF_MISS, raw_IMISSHET$meanHet)
 #| label: heterozygosity
 #| filename: "R"
 library("geneplotter")
-# you can also use the following code to create the plot
-# png("dummy_project/gwas-qc-imiss-vs-het.png")
+png(paste0(COURSE_loc, "/dummy_project/gwas-qc-imiss-vs-het.png"))
 plot(raw_IMISSHET$logF_MISS,
      raw_IMISSHET$meanHet, 
      col = colors, 
@@ -297,9 +304,10 @@ ggplot2::ggplot(raw_IMISSHET, ggplot2::aes(x = logF_MISS, y = meanHet, color = d
 ```
 
 
-```{r, fig.align = 'center', fig.show = TRUE, eval = TRUE, echo = FALSE}
+```{r, fig.align = 'center', fig.show = TRUE, eval = TRUE}
 #| label: fig-showheterozygosity
 #| fig-cap: "Heterozygosity as a function of SNP call rate."
+#| echo: false
 knitr::include_graphics("img/gwas_dummy/show-heterozygosity.png")
 ```
 
@@ -307,31 +315,25 @@ Examine the plot (@fig-showheterozygosity) to decide reasonable thresholds at wh
 
 > How would you create this file?
 
-```{r, eval = FALSE, warning = FALSE}
+```{r, eval = FALSE}
 #| label: create-fail-imisshet-qc
 #| filename: "R"
 raw_IMISSHETsub = subset(raw_IMISSHET, logF_MISS > prop_miss | (meanHet < lower_meanHet | meanHet > upper_meanHet),
                          select = c("FID", "IID"))
-data.table::fwrite(raw_IMISSHETsub, "dummy_project/fail-raw_IMISSHETsub.txt", sep =" ")
-```
-
-
-```{r, eval = FALSE}
-#| label: view-fail-imisshet-qc
-#| filename: "R"
-View(raw_IMISSHETsub)
+data.table::fwrite(raw_IMISSHETsub, paste0(COURSE_loc,"/dummy_project/fail-raw_IMISSHETsub.txt"), sep =" ")
 ```
 
 If all is right, you'd have something like @tbl-failedcallratehet.
 
-```{r, eval = TRUE, echo = FALSE}
+```{r, echo = FALSE, eval = TRUE}
 #| label: failed-callrate-het-book
 raw_IMISSHETsub <- data.table::fread("data/dummy_project/fail-raw_IMISSHETsub.txt")
 ```
 
-```{r, eval = TRUE, echo = FALSE}
+```{r, eval = TRUE}
 #| label: tbl-failedcallratehet
 #| tbl-cap: "Failed samples due to sample call rates and heterozygosity rate."
+#| filename: "R"
 library("flextable")
 ft <- flextable(
   raw_IMISSHETsub,
@@ -360,9 +362,10 @@ relatedness <- openxlsx::read.xlsx("information.xlsx", sheet = "Relatedness")
 ```
 
 
-```{r, eval = TRUE, echo = FALSE}
+```{r, eval = TRUE}
 #| label: tbl-showrelatedness
 #| tbl-cap: "Familial relations and % DNA shared."
+#| filename: "R"
 library("flextable")
 ft <- flextable(
   relatedness,
@@ -398,7 +401,7 @@ This writes a `.kin0` file with one line per pair and a `KINSHIP` column. A kins
 :::
 
 
-We can now identify all pairs of individuals with an IBD > 0.185. The code looks at the individual call rates stored in `rawdata.imiss` and outputs the IDs of the individual with the lowest call rate to ‘fail-IBD-QC.txt’ for subsequent removal (@tbl-showibdcallissuesbook).
+We can now identify all pairs of individuals with an IBD > 0.185. The code looks at the individual call rates stored in `rawdata.imiss` and outputs the IDs of the individual with the lowest call rate to ‘fail-IBD-QC.txt’ for subsequent removal (@tbl-showibdcallissues).
 
 First, move to the `dummy_project` directory.
 
@@ -409,7 +412,7 @@ cd dummy_project
 Now, execute this script - it should work just fine out-of-the-box.
 
 ```{.bash filename="Terminal"}
-perl ~/data/shared/scripts/run-IBD-QC.pl rawdata rawdata.clean.ultraclean
+perl ../scripts/run-IBD-QC.pl rawdata rawdata.clean.ultraclean
 ```
 
 Go back one directory.
@@ -421,28 +424,26 @@ cd ..
 ```{r, eval = FALSE}
 #| label: load-ibdcallissues
 #| filename: "R"
-ibdcallissues <- data.table::fread("dummy_project/fail-IBD-QC.txt")
-names(ibdcallissues)[names(ibdcallissues) == "V1"] <- "FID"
-names(ibdcallissues)[names(ibdcallissues) == "V2"] <- "IID"
+ibdcallissues <- data.table::fread(paste0(COURSE_loc,"/dummy_project/fail-IBD-QC.txt"))
 ```
 
-```{r, eval = FALSE}
-#| label: tbl-showibdcallissues
-#| tbl-cap: "Failed IBD and callrate."
-#| filename: "R"
-View(ibdcallissues)
+```{r, echo = FALSE, eval = TRUE}
+#| label: load-ibdcallissues-book
+COURSE_loc <- "data"  # book build: the course data in this repository
+ibdcallissues <- data.table::fread(paste0(COURSE_loc,"/dummy_project/fail-IBD-QC.txt"))
 ```
 
-```{r, eval = TRUE, echo = FALSE}
+```{r, echo = FALSE, eval = TRUE}
 #| label: ibdcallissues-book
 ibdcallissues <- data.table::fread("data/dummy_project/fail-IBD-QC.txt")
 names(ibdcallissues)[names(ibdcallissues) == "V1"] <- "FID"
 names(ibdcallissues)[names(ibdcallissues) == "V2"] <- "IID"
 ```
 
-```{r, eval = TRUE, echo = FALSE}
-#| label: tbl-showibdcallissuesbook
+```{r, eval = TRUE}
+#| label: tbl-showibdcallissues
 #| tbl-cap: "Failed IBD and callrate."
+#| filename: "R"
 library("flextable")
 ft <- flextable(
   ibdcallissues,
@@ -464,7 +465,7 @@ autofit(ft, add_w = 0, add_h = 0)
 
 Using a **Principal Component Analysis (PCA)** we can reduce the dimensions of the data, and project the "ancestral distances". In other words, the principal component 1 (the first dimension) and principal component 2 (the second dimension) which will capture most of the variation in the data and represent how much each sample is alike the next. And when compared to a reference, you can deduce the ancestral background of each sample in your dataset. Of course this is relative: we will only know that a given sample is very much a like samples from a given population that _exists today_. 
 
-Nowadays we run such PCA against a large and diverse dataset containing many different populations. Old-school GWAS (pre-2009) would compare a dataset against [HapMap 3](https://www.broadinstitute.org/medical-and-population-genetics/hapmap-3){target="_blank"}, nowadays we prefer at a minimum the [1000G phase 3 populations](https://www.internationalgenome.org){target="_blank"}. And in those ancient times the preferred software to run a PCA was _Eigensoft_ which is a bit tricky to install (see the [GitHub](https://github.com/DReichLab/EIG){target="_blank"}), but nowadays `PLINK` provides the `--pca`-flag. 
+Nowadays we run such PCA against a large and diverse dataset containing many different populations. Old-school GWAS (pre-2009) would compare a dataset against [HapMap 3](https://www.broadinstitute.org/medical-and-population-genetics/hapmap-3){target="_blank"}, nowadays we prefer at a minimum the [1000G phase 3 populations](https://www.internationalgenome.org){target="_blank"}. And in those ancient times the preferred software to run a PCA was _Eigensoft_ which is a bit tricky to install (see @sec-eigensoft), but nowadays `PLINK` provides the `--pca`-flag. 
 
 For the purpose of this practical primer we will run PCA using `PLINK` and its `--pca`-flag against an earlier version of 1000G, phase 1, which is slightly smaller and just as good to use. 
 
@@ -485,7 +486,7 @@ awk '$2 ~ /^rs/ { print $2 }' dummy_project/rawdata.bim > dummy_project/all.vari
 Extract those from the 1000G phase 1 data.
 
 ```{.bash filename="Terminal"}
-plink --bfile ~/data/shared/ref_1kg_phase1_all/1kg_phase1_all --extract dummy_project/all.variants.txt --make-bed --out dummy_project/1kg_phase1_raw
+plink --bfile ref_1kg_phase1_all/1kg_phase1_all --extract dummy_project/all.variants.txt --make-bed --out ref_1kg_phase1_all/1kg_phase1_raw
 ```
 
 #### Filter A/T & C/G SNPs
@@ -493,9 +494,9 @@ plink --bfile ~/data/shared/ref_1kg_phase1_all/1kg_phase1_all --extract dummy_pr
 As explained, the A/T and C/G SNPs are problematic, we want to exclude these too. So let's get a list of A/T and C/G variants from 1000G to exclude - this may take a while.
 
 ```{.bash filename="Terminal"}
-cat dummy_project/1kg_phase1_raw.bim | \
+cat ref_1kg_phase1_all/1kg_phase1_raw.bim | \
 awk '($5 == "A" && $6 == "T") || ($5 == "T" && $6 == "A") || ($5 == "C" && $6 == "G") || ($5 == "G" && $6 == "C") { print $2 }' \
-> dummy_project/all.1kg.atcg.variants.txt
+> ref_1kg_phase1_all/all.1kg.atcg.variants.txt
 ```
 
 #### Filter variants that map to a different chromosome
@@ -506,14 +507,14 @@ Let's find the SNPs that are on a different chromosome in the two datasets:
 
 ```{.bash filename="Terminal"}
 awk 'NR == FNR { chr[$2] = $1; next } ($2 in chr) && chr[$2] != $1 { print $2 }' \
-dummy_project/rawdata.bim dummy_project/1kg_phase1_raw.bim > dummy_project/all.1kg.chr-mismatch.variants.txt
-wc -l dummy_project/all.1kg.chr-mismatch.variants.txt
+dummy_project/rawdata.bim ref_1kg_phase1_all/1kg_phase1_raw.bim > ref_1kg_phase1_all/all.1kg.chr-mismatch.variants.txt
+wc -l ref_1kg_phase1_all/all.1kg.chr-mismatch.variants.txt
 ```
 
 and combine them with the A/T and C/G SNPs into one list of variants to exclude:
 
 ```{.bash filename="Terminal"}
-cat dummy_project/all.1kg.atcg.variants.txt dummy_project/all.1kg.chr-mismatch.variants.txt | sort -u > dummy_project/all.1kg.exclude.variants.txt
+cat ref_1kg_phase1_all/all.1kg.atcg.variants.txt ref_1kg_phase1_all/all.1kg.chr-mismatch.variants.txt | sort -u > ref_1kg_phase1_all/all.1kg.exclude.variants.txt
 ```
 
 ::: {.callout-note}
@@ -523,9 +524,9 @@ The proper solution is to first convert ('lift over') `rawdata` to the same geno
 Exclude all of these variants in both datasets and at the same time filter to only retain high-quality data and exclude non-autosomal variants. 
 
 ```{.bash filename="Terminal"}
-plink --bfile dummy_project/1kg_phase1_raw --exclude dummy_project/all.1kg.exclude.variants.txt --make-bed --out dummy_project/1kg_phase1_raw_no_atcg
+plink --bfile ref_1kg_phase1_all/1kg_phase1_raw --exclude ref_1kg_phase1_all/all.1kg.exclude.variants.txt --make-bed --out ref_1kg_phase1_all/1kg_phase1_raw_no_atcg
 
-plink --bfile dummy_project/rawdata --exclude dummy_project/all.1kg.exclude.variants.txt --make-bed --out dummy_project/rawdata_1kg_phase1_raw_no_atcg
+plink --bfile dummy_project/rawdata --exclude ref_1kg_phase1_all/all.1kg.exclude.variants.txt --make-bed --out dummy_project/rawdata_1kg_phase1_raw_no_atcg
 ```
 
 You may see `Warning: ... het. haploid genotypes present`. These are heterozygous calls on the X chromosome in males, who have only one X chromosome, and `PLINK` treats them as missing. You can ignore this warning here, because we will keep only the autosomes (`--autosome`) when we merge.
@@ -535,7 +536,7 @@ You may see `Warning: ... het. haploid genotypes present`. These are heterozygou
 Try and merge the data.
 
 ```{.bash filename="Terminal"}
-plink --bfile dummy_project/rawdata_1kg_phase1_raw_no_atcg --bmerge dummy_project/1kg_phase1_raw_no_atcg --make-bed --out dummy_project/rawdata.1kg_phase1
+plink --bfile dummy_project/rawdata_1kg_phase1_raw_no_atcg --bmerge ref_1kg_phase1_all/1kg_phase1_raw_no_atcg --make-bed --out dummy_project/rawdata.1kg_phase1
 ```
 
 There probably is an error ...
@@ -557,13 +558,13 @@ See https://www.cog-genomics.org/plink/1.9/data#merge3 for more discussion.
 So let's flip some variants.
 
 ```{.bash filename="Terminal"}
-plink --bfile dummy_project/rawdata --exclude dummy_project/all.1kg.exclude.variants.txt --flip dummy_project/rawdata.1kg_phase1-merge.missnp --make-bed --out dummy_project/rawdata_1kg_phase1_raw_no_atcg
+plink --bfile dummy_project/rawdata --exclude ref_1kg_phase1_all/all.1kg.exclude.variants.txt --flip dummy_project/rawdata.1kg_phase1-merge.missnp --make-bed --out dummy_project/rawdata_1kg_phase1_raw_no_atcg
 ```
 
 Let's try again and merge the data.
 
 ```{.bash filename="Terminal"}
-plink --bfile dummy_project/rawdata_1kg_phase1_raw_no_atcg --bmerge dummy_project/1kg_phase1_raw_no_atcg --make-bed --out dummy_project/rawdata.1kg_phase1
+plink --bfile dummy_project/rawdata_1kg_phase1_raw_no_atcg --bmerge ref_1kg_phase1_all/1kg_phase1_raw_no_atcg --make-bed --out dummy_project/rawdata.1kg_phase1
 ```
 
 There still is an error -- there are a few multi-allelic variants present which `PLINK` can't handle. 
@@ -600,10 +601,10 @@ After removing those pesky multi-allelic variants, we should be able to merge th
 
 ```{.bash filename="Terminal"}
 plink --bfile dummy_project/rawdata_1kg_phase1_raw_no_atcg_bi \
---bmerge dummy_project/1kg_phase1_raw_no_atcg \
+--bmerge ref_1kg_phase1_all/1kg_phase1_raw_no_atcg \
 --autosome \
 --maf 0.10 --geno 0.10 --hwe 1e-3 \
---extract ~/data/shared/rawdata/raw-GWA-data.prune.in \
+--extract rawdata/raw-GWA-data.prune.in \
 --make-bed --out dummy_project/rawdata.1kg_phase1.clean
 ```
 
@@ -628,7 +629,7 @@ plink --bfile dummy_project/rawdata_1kg_phase1_raw_no_atcg_bi \
 Before we continue it's best to clean up a bit of the mess. 
 
 ```{.bash filename="Terminal"}
-rm -fv dummy_project/rawdata_1kg_phase1_raw_no_atcg_bi* dummy_project/1kg_phase1_raw_no_atcg* dummy_project/rawdata.1kg_phase1.pruned* dummy_project/rawdata_1kg_phase1_raw_no_atcg* dummy_project/rawdata.1kg_phase1-merge* dummy_project/rawdata.1kg_phase1.bed dummy_project/rawdata.1kg_phase1.bim dummy_project/rawdata.1kg_phase1.fam dummy_project/rawdata.1kg_phase1.hh dummy_project/rawdata.1kg_phase1.log dummy_project/1kg_phase1_raw.*
+rm -fv dummy_project/rawdata_1kg_phase1_raw_no_atcg_bi* ref_1kg_phase1_all/1kg_phase1_raw_no_atcg* dummy_project/rawdata.1kg_phase1.pruned* dummy_project/rawdata_1kg_phase1_raw_no_atcg* dummy_project/rawdata.1kg_phase1-merge* dummy_project/rawdata.1kg_phase1.bed dummy_project/rawdata.1kg_phase1.bim dummy_project/rawdata.1kg_phase1.fam dummy_project/rawdata.1kg_phase1.hh dummy_project/rawdata.1kg_phase1.log ref_1kg_phase1_all/1kg_phase1_raw.*
 ```
 
 Now we have prepared our dataset with only high-quality SNPs that have few missing data, that are high-frequent, exclude problematic genomic ranges, and merged to the 1000G phase 1 reference dataset. Your output should look something like this:
@@ -697,31 +698,18 @@ plink --bfile dummy_project/rawdata.1kg_phase1.clean --pca --out dummy_project/r
 
 ### Plotting the PCA results
 
-If all is peachy, you just successfully ran PCA against 1000G phase 1. Using `--pca` we have calculated principal components (PCs), 20 in total by default, and we can now start plotting them. Let's create a scatter diagram of the first two principal components, including all individuals in the file `rawdata.1kg_phase1.clean.eigenvec` (the first and second principal components are columns 3 and 4, respectively). We need to collect some per-sample information to color the points according to sample origin. 
+If all is peachy, you just succesfully ran PCA against 1000G phase 1. Using `--pca` we have calculated principal components (PCs), 20 in total by default, and we can now start plotting them. Let's create a scatter diagram of the first two principal components, including all individuals in the file `rawdata.1kg_phase1.clean.eigenvec` (the first and second principal components are columns 3 and 4, respectively). We need to collect some per-sample information to color the points according to sample origin. 
 
 First we collect the results from the `--pca`, the dummy data phenotype information, and the reference population information.
 
 ```{r, eval = FALSE}
 #| label: load-pca-1kg-part1
 #| filename: "R"
-PCA_eigenval <- data.table::fread("dummy_project/rawdata.1kg_phase1.clean.eigenval")
-PCA_eigenvec <- data.table::fread("dummy_project/rawdata.1kg_phase1.clean.eigenvec")
-ref_pop_raw <- data.table::fread("~/data/shared/ref_1kg_phase1_all/1kg_phase1_all.pheno")
-dummy_pop <- data.table::fread("dummy_project/rawdata.fam")
-```
+PCA_eigenval <- data.table::fread(paste0(COURSE_loc,"/dummy_project/rawdata.1kg_phase1.clean.eigenval"))
+PCA_eigenvec <- data.table::fread(paste0(COURSE_loc,"/dummy_project/rawdata.1kg_phase1.clean.eigenvec"))
+ref_pop_raw <- data.table::fread(paste0(COURSE_loc,"/ref_1kg_phase1_all/1kg_phase1_all.pheno"))
+dummy_pop <- data.table::fread(paste0(COURSE_loc,"/dummy_project/rawdata.fam"))
 
-```{r, eval = FALSE, echo = FALSE, include = FALSE}
-#| label: load-pca-1kg-part1-book
-# to test the book locally
-PCA_eigenval <- data.table::fread("data/dummy_project/rawdata.1kg_phase1.clean.eigenval")
-PCA_eigenvec <- data.table::fread("data/dummy_project/rawdata.1kg_phase1.clean.eigenvec")
-ref_pop_raw <- data.table::fread("data/ref_1kg_phase1_all/1kg_phase1_all.pheno")
-dummy_pop <- data.table::fread("data/dummy_project/rawdata.fam")
-```
-
-```{r, eval = FALSE, warning = FALSE}
-#| label: manage-pca-1kg-part1
-#| filename: "R"
 # Rename some 
 names(PCA_eigenval)[names(PCA_eigenval) == "V1"] <- "Eigenvalue"
 
@@ -758,6 +746,7 @@ dummy_pop$V4<- NULL
 dummy_pop$Population <- dummy_pop$Phenotype
 dummy_pop$Population[dummy_pop$Population == 2] <- "Case"
 dummy_pop$Population[dummy_pop$Population == 1] <- "Control"
+
 ```
 
 ```{r, eval = FALSE}
@@ -773,7 +762,7 @@ ref_dummy_pop <- rbind(dummy_pop, ref_pop)
 
 
 ```{r, eval = FALSE}
-#| label: load-pca-1kg-part3
+#| label: load-pca-1kg
 #| filename: "R"
 PCA_1kG <- merge(PCA_eigenvec,
                  ref_dummy_pop,
@@ -845,7 +834,7 @@ p2 <-  ggpubr::ggpar(PCA_1kGplot,
                      title = "Principal Component Analysis",
                      subtitle = "Reference population: 1000 G, phase 1",
                      legend.title = "Populations", legend = "right")
-ggplot2::ggsave("dummy_project/gwas-qc-pca-1000g.png", plot = p2, width = 9, height = 6, units = "in")
+ggplot2::ggsave(paste0(COURSE_loc, "/dummy_project/gwas-qc-pca-1000g.png"), plot = p2, width = 9, height = 6, units = "in")
 p2
 rm(p2)
 ```
@@ -862,9 +851,10 @@ awk '$3 < 0.0023' | awk '{ print $1, $2 }' > dummy_project/fail-ancestry-QC.txt
 
 Choosing which thresholds to apply (and thus which individuals to remove) is not a straightforward process. The key is to remove those individuals with greatly divergent ancestry, as these samples introduce the most bias to the study. Identification of more fine-scale ancestry can be conducted by using less divergent reference samples (_e.g._, within Europe, stratification could be identified using the CEU, TSI (Italian), GBR (British), FIN (Finnish) and IBS (Iberian) samples from the 1,000 Genomes Project (http://www.1000genomes.org/)). Robust identification of fine-scale population structure often requires the construction of many (2–10) principal components.
 
-```{r, fig.align = 'center', fig.show = TRUE, eval = TRUE, echo = FALSE}
+```{r, fig.align = 'center', fig.show = TRUE, eval = TRUE}
 #| label: fig-showpca1kg
 #| fig-cap: "PCA - Your data vs. 1000g."
+#| echo: false
 knitr::include_graphics("img/gwas_dummy/gwas-qc-pca-1000g.png")
 ```
 
@@ -887,5 +877,9 @@ plink --bfile dummy_project/rawdata --remove dummy_project/fail-qc-inds.txt --ma
 
 ## The next step
 
-Now that you filtered samples, we should turn our attention to step 2 of the QC for GWAS: identify SNPs of poor quality in @sec-gwas-basics-snp-qc-cocalc.
+Now that you filtered samples, we should turn our attention to step 2 of the QC for GWAS: identify SNPs of poor quality in @sec-gwas-basics-snp-qc.
 
+<!-- ```{js, echo = FALSE} -->
+<!-- title=document.getElementById('header'); -->
+<!-- title.innerHTML = '<img src="img/_headers/gwas_sample_qc.png" alt="GWAS basics: Sample QC">' + title.innerHTML -->
+<!-- ``` -->

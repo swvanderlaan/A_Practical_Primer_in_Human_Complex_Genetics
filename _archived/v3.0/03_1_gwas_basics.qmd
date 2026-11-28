@@ -1,4 +1,4 @@
-# Steps in a Genome-Wide Association Study {#sec-gwas-basics-cocalc}
+# Steps in a Genome-Wide Association Study {#sec-gwas-basics}
 
 ![](img/headers/woman_working_on_code.png){.chapter-banner fig-alt="GWAS basics"}
 <!-- ![](img/headers/woman_working_on_code.png){width=100%} -->
@@ -7,6 +7,7 @@
 source("scripts/functions.R")
 source("scripts/colors.R")
 source("scripts/packages.R")
+
 ```
 
 ```{r, include = FALSE}
@@ -21,12 +22,11 @@ if(!knitr:::is_html_output())
 ```{r, message = FALSE, warning = FALSE, echo = FALSE, eval = TRUE, include = FALSE}
 #| label: getting_started
 # general setting to apply to all chunks - can be overrode per chunk.
-opts_chunk$set(echo = TRUE, 
+opts_chunk$set(echo = FALSE, 
                warning = FALSE, 
                message = FALSE, 
                out.width = "85%", 
                fig.align = "center", 
-               root.dir = "~/git/swvanderlaan/A_Practical_Primer_in_Human_Complex_Genetics/data",
                tidy = FALSE)
 ```
 
@@ -57,23 +57,29 @@ Let's start by using `PLINK` to converting the datasets to a lighter, binary for
 
 ### Setting the stage
 
-Make sure you are in the right directory. _Do you remember how to get there?_
+Make sure you are in the right directory. Do you remember how to get there?
 
-In the Terminal window you type the following:
+**Standalone**</br>
+When you are using the **Standalone** version of this book and followed the instructions to download the data, you can use the following command to get to the right directory:
 
 ```{.bash filename="Terminal"}
-cd $HOME
+cd ~/Desktop/practical
 ```
 
-You know that you're 'home' when you type `pwd` and see path with a lot of numbers and letters like this `/projects/e66af6fa-60ee-4448-972f-daaf235ca9da` - yours will be a different sequence of numbers and letters. 
+Next, we'll make a project directory.
 
-Start by creating a project directory. 
+```{.bash filename="Terminal"}
+mkdir -p -v ~/Desktop/practical/dummy_project
+```
+
+**CoCalc**</br>
+When you are using the **CoCalc** for the course, you don't need to go to a directory, you simply create a new `dummy_project` directory in your current directory, which is `$HOME` (also known as `~`).
 
 ```{.bash filename="Terminal"}
 mkdir -p -v dummy_project
 ```
 
-As I mentioned, all the data is stored in the `~/data/shared` directory. So, if you do the following:
+In **CoCalc** all the data is stored in the `data/shared` directory. So, if you do the following:
 
 ```{.bash filename="Terminal"}
 ls ~/data/shared
@@ -111,8 +117,16 @@ If you only see a compressed file (for example `raw-GWA-data.map.gz` or a `.zip`
 Now convert the data.
 
 ```{.bash filename="Terminal"}
+plink --file rawdata/raw-GWA-data --make-bed --out dummy_project/rawdata
+```
+
+The **CoCalc** version would be something like this:
+
+```{.bash filename="Terminal"}
 plink --file ~/data/shared/rawdata/raw-GWA-data --make-bed --out dummy_project/rawdata
 ```
+
+> This was the last time I pointed to the difference in paths between the standalone and the CoCalc version. From now on, I will only show the standalone version. If you are using the CoCalc version, please remember to adjust the paths accordingly.
 
 Let's review the `.log`-file for a bit. It should look something like this:
 
@@ -173,5 +187,5 @@ So, we will investigate the following:
 
 ## Let's get our hands dirty
 
-All clear? Let's start the work. On to step 1 of the QC for GWAS: filter samples of poor quality in @sec-gwas-basics-sample-qc-cocalc.
+All clear? Let's start the work. On to step 1 of the QC for GWAS: filter samples of poor quality in @sec-gwas-basics-sample-qc.
 

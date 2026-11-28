@@ -8,9 +8,10 @@ linkage disequilibrium (LD), for 'A Practical Primer in Human Complex Genetics'.
 
 How it works
 ------------
-1. Reference: a PLINK binary fileset of 1000 Genomes phase 1 (GRCh37/hg19), plus
-   its .pheno file with the columns Family_ID, Individual_ID, Gender, Phenotype,
-   Population (the file used in the sample QC chapter).
+1. Reference: a PLINK binary fileset of 1000 Genomes (phase 1 or phase 3,
+   GRCh37/hg19), plus a population file: the phase 1 .pheno file (columns
+   Individual_ID and Population) or the phase 3 .psam file (columns #IID,
+   Population and SuperPop), given with --pheno.
 2. Variants: an array-like, genome-wide set of biallelic SNPs is drawn from the
    reference (default 500,000 on chromosomes 1-22 and X, plus all usable Y, XY
    and MT SNPs), keeping SNPs with a minor allele frequency (MAF) >= --maf in the
@@ -20,17 +21,28 @@ How it works
    Within a segment the genotypes are those of a real person, so LD between
    nearby SNPs is real European LD. Chromosome X is copied from donors of the
    same sex; Y (males only) and MT are copied whole from one donor.
-4. Phenotype: --n-hits causal SNPs on different autosomes (never in the HLA
-   region, the chr8 inversion or chr17q21) get an effect on disease risk in a
-   logistic model with prevalence --prevalence, age and sex. Individuals are
-   generated until --n-cases cases and --n-controls controls are collected; the
-   effect sizes are tuned until every causal SNP reaches P < --target-p in a
-   simple allelic test, so the book has clear genome-wide hits.
+4. Phenotype (--trait):
+   binary (default): --n-hits causal SNPs (default 5, on different autosomes)
+     affect disease risk in a logistic model with prevalence --prevalence, age
+     and sex; individuals are generated until --n-cases cases and --n-controls
+     controls are collected.
+   quantitative: --n-samples people (default 2,000) get an LDL-cholesterol-like
+     trait (mmol/L) from --n-hits causal SNPs (default 17, at least
+     --min-hit-distance-mb apart), sex, age and noise.
+   Causal SNPs are never in the HLA region, the chr8 inversion or chr17q21, nor
+   on X, Y or MT. Effect sizes are tuned until every causal SNP reaches
+   P < --target-p, so the book has clear genome-wide hits.
 5. QC issues (unless --no-qc-issues): sex mismatches, duplicates, first-degree
    relatives, samples of non-European ancestry, samples and SNPs with high
    missingness, and SNPs out of Hardy-Weinberg equilibrium, so the QC chapters
    have something to find.
-6. Spurious associations (unless --no-qc-issues): SNPs that are genome-wide
+6. Relatedness and population stratification (unless --no-qc-issues): 5 first-
+   degree and 5 second-degree relative pairs, 3 duplicates, and a European
+   subgroup (--strat-fraction, Finnish 1000G donors) with a higher risk or trait
+   value, which inflates the test statistics until principal components are
+   used as covariates. The subgroup clusters with Europeans in a PCA against
+   1000G, so ancestry QC does not remove it (few samples are lost).
+7. Spurious associations (unless --no-qc-issues): SNPs that are genome-wide
    significant before QC only because of an artefact, each removed by a standard
    QC step: differential missingness between cases and controls (--geno,
    --test-missing), a genotyping batch error in controls (--hwe in controls), and
@@ -38,7 +50,8 @@ How it works
 
 Output (all with the same basename)
 -----------------------------------
-  <out>.bed/.bim/.fam   PLINK binary fileset (phenotype: 1 = control, 2 = case)
+  <out>.bed/.bim/.fam   PLINK binary fileset (phenotype: 1 = control, 2 = case;
+                        or the trait value for --trait quantitative)
   <out>.covar           FID, IID, AGE, SEX
   <out>.truth.txt       the causal SNPs (with effect sizes) and all planted QC issues
   <out>.log             log file
@@ -77,8 +90,8 @@ SOFTWARE.
 """
 
 VERSION_NAME = "simulate_dummy_gwas"
-VERSION = "1.2.0"
-VERSION_DATE = "2026-11-26"
+VERSION = "1.5.0"
+VERSION_DATE = "2026-11-28"
 
 import argparse
 import datetime
@@ -128,12 +141,18 @@ def parse_args():
                    help="Reference population file (default: <input>.pheno).")
     p.add_argument("--output", default=None,
                    help="Output prefix (default: <input dir>/<date>_<input name>_annotated).")
+    p.add_argument("--trait", choices=["binary", "quantitative"], default="binary",
+                   help="Case-control study or a quantitative trait (LDL-cholesterol-like, mmol/L).")
+    p.add_argument("--n-samples", type=int, default=2000, help="Number of people (--trait quantitative).")
     p.add_argument("--n-cases", type=int, default=500, help="Number of cases.")
     p.add_argument("--n-controls", type=int, default=1500, help="Number of controls.")
     p.add_argument("--n-snps", type=int, default=2_000_000,
                    help="Number of SNPs on chromosomes 1-22, X and XY (all usable Y and MT SNPs come on top).")
     p.add_argument("--maf", type=float, default=0.01, help="Minimum MAF in EUR for chromosomes 1-22 and X.")
-    p.add_argument("--n-hits", type=int, default=5, help="Number of causal SNPs, each on its own autosome.")
+    p.add_argument("--n-hits", type=int, default=None,
+                   help="Number of causal SNPs (default 5 for binary, 17 for quantitative).")
+    p.add_argument("--min-hit-distance-mb", type=float, default=10.0,
+                   help="Minimum distance between causal SNPs on the same chromosome.")
     p.add_argument("--hits", default=None,
                    help="Optional comma-separated rsIDs to use as causal SNPs instead of a random choice.")
     p.add_argument("--target-p", type=float, default=1e-10,
@@ -141,6 +160,9 @@ def parse_args():
     p.add_argument("--prevalence", type=float, default=0.10, help="Disease prevalence in the population.")
     p.add_argument("--segment-mb", type=float, default=4.0,
                    help="Mean length (Mb) of the genome segments copied from one donor.")
+    p.add_argument("--strat-fraction", type=float, default=0.08,
+                   help="Fraction of people from a European subgroup (Finnish donors) with a higher risk "
+                        "or trait value (population stratification); 0 to switch off.")
     p.add_argument("--n-spurious", type=int, default=4,
                    help="Number of spurious associations per artefact type (3 types).")
     p.add_argument("--no-qc-issues", action="store_true",
@@ -172,19 +194,28 @@ def read_fam(path):
 
 
 def read_populations(path):
-    """Read the reference population file (whitespace-separated, with a header containing
-    Individual_ID and Population); returns a dict IID -> population."""
+    """Read a reference population file with a header: the 1000G phase 1 .pheno
+    (Individual_ID, Population) or the phase 3 .psam (#IID, Population, SuperPop).
+    Returns a dict IID -> (population, super-population or '')."""
     pops = {}
     with open(path) as fh:
         header = fh.readline().split()
-        try:
-            i_id, i_pop = header.index("Individual_ID"), header.index("Population")
-        except ValueError:
-            sys.exit(f"ERROR: {path} needs the columns Individual_ID and Population")
+        names = [h.lstrip("#") for h in header]
+        def col(*options):
+            for o in options:
+                if o in names:
+                    return names.index(o)
+            return None
+        i_id = col("Individual_ID", "IID", "Sample", "sample")
+        i_pop = col("Population", "pop", "POP")
+        i_sup = col("SuperPop", "Super_Population", "super_pop")
+        if i_id is None or i_pop is None:
+            sys.exit(f"ERROR: {path} needs a sample ID column (Individual_ID or #IID) and a Population column")
         for line in fh:
             f = line.split()
             if len(f) > max(i_id, i_pop):
-                pops[f[i_id]] = f[i_pop]
+                sup = f[i_sup] if i_sup is not None and len(f) > i_sup else ""
+                pops[f[i_id]] = (f[i_pop], sup)
     return pops
 
 
@@ -302,6 +333,18 @@ def allelic_p_status(g, status):
     return allelic_p(g[ok & (status == 2)], g[ok & (status == 1)])
 
 
+def linear_p(x, y):
+    """P-value of the association between genotype x (A1 counts, -1 missing) and trait y,
+    from the correlation (large-sample chi-square with 1 df)."""
+    ok = x >= 0
+    xs, ys = x[ok].astype(float), y[ok]
+    if len(xs) < 10 or xs.std() == 0:
+        return 1.0
+    r = np.corrcoef(xs, ys)[0, 1]
+    chi2 = len(xs) * r * r / max(1e-12, 1 - r * r) * (len(xs) - 2) / len(xs)
+    return math.erfc(math.sqrt(chi2 / 2.0))
+
+
 def logistic(x):
     """Numerically stable logistic function."""
     return 1.0 / (1.0 + np.exp(-x))
@@ -353,9 +396,19 @@ def main():
     # --- samples and populations ---------------------------------------------------------
     _, ref_iid, ref_sex = read_fam(ref + ".fam")
     pops = read_populations(pheno)
-    superpop = np.array([SUPERPOP.get(pops.get(i, ""), "NA") for i in ref_iid])
+    def super_of(iid_):
+        pop, sup = pops.get(iid_, ("", ""))
+        sup = {"EAS": "ASN"}.get(sup, sup)               # phase 3 East Asians -> the ASN donor pool
+        return sup if sup else SUPERPOP.get(pop, "NA")
+    superpop = np.array([super_of(i) for i in ref_iid])
     eur = np.where(superpop == "EUR")[0]
     eur_m, eur_f = eur[ref_sex[eur] == 1], eur[ref_sex[eur] == 2]
+    eur_pop = np.array([pops.get(ref_iid[k], ("", ""))[0] for k in eur])
+    sub_pos = np.where(eur_pop == "FIN")[0]                       # positions in eur: stratification subgroup
+    main_pos = np.where(eur_pop != "FIN")[0]
+    strat = (not args.no_qc_issues) and args.strat_fraction > 0 and len(sub_pos) >= 20
+    if not strat:
+        sub_pos, main_pos = np.array([], dtype=np.int64), np.arange(len(eur))
     afr, asn = np.where(superpop == "AFR")[0], np.where(superpop == "ASN")[0]
     log.info("Reference samples: %d (EUR %d: %d male, %d female; AFR %d; ASN %d)",
              len(ref_iid), len(eur), len(eur_m), len(eur_f), len(afr), len(asn))
@@ -410,6 +463,8 @@ def main():
         log.warning("Only %d SNPs on 1-22/X/XY pass the MAF filter (asked %d)", len(main_idx), args.n_snps)
 
     # --- causal SNPs -------------------------------------------------------------------
+    qt = args.trait == "quantitative"
+    n_hits = args.n_hits if args.n_hits else (17 if qt else 5)
     if args.hits:
         wanted = [h.strip() for h in args.hits.split(",") if h.strip()]
         hit_idx = []
@@ -427,13 +482,24 @@ def main():
             if on.any():
                 lo, hi = snps["bp"][on].min(), snps["bp"][on].max()
                 ok &= ~(on & ((snps["bp"] < lo + 5e6) | (snps["bp"] > hi - 5e6)))
-        cand_chr = sorted({int(c) for c in snps["chr"][ok]})
-        if len(cand_chr) < args.n_hits:
-            sys.exit(f"ERROR: only {len(cand_chr)} autosomes have suitable causal SNPs")
-        hit_chr = rng.choice(cand_chr, args.n_hits, replace=False)
-        hit_idx = [int(rng.choice(np.where(ok & (snps["chr"] == c))[0])) for c in hit_chr]
-    if len({int(snps["chr"][i]) for i in hit_idx}) < len(hit_idx):
-        sys.exit("ERROR: causal SNPs must be on different chromosomes")
+        cand = np.where(ok)[0]
+        rng.shuffle(cand)
+        n_chr = len({int(c) for c in snps["chr"][ok]})
+        hit_idx, used_chr = [], set()
+        for s_ in cand:                      # first: one causal SNP per chromosome
+            if len(hit_idx) >= min(n_hits, n_chr):
+                break
+            if int(snps["chr"][s_]) not in used_chr:
+                hit_idx.append(int(s_)); used_chr.add(int(snps["chr"][s_]))
+        min_dist = args.min_hit_distance_mb * 1e6
+        for s_ in cand:                      # then: more per chromosome, far enough apart
+            if len(hit_idx) >= n_hits:
+                break
+            if all(snps["chr"][h] != snps["chr"][s_] or abs(int(snps["bp"][h]) - int(snps["bp"][s_])) >= min_dist
+                   for h in hit_idx):
+                hit_idx.append(int(s_))
+        if len(hit_idx) < n_hits:
+            sys.exit(f"ERROR: only {len(hit_idx)} suitable causal SNPs found (asked {n_hits})")
     hit_idx = sorted(hit_idx, key=lambda i: (snps["chr"][i], snps["bp"][i]))
     hit_geno = bed.read(snps["row"][hit_idx], eur)          # (n_hits x n_eur) donor genotypes
     hit_freq = np.array([np.mean(np.where(g >= 0, g, 0)) / 2 for g in hit_geno])
@@ -441,52 +507,100 @@ def main():
         log.info("Causal SNP %s chr%d:%d (A1 %s, EUR A1 frequency %.3f)",
                  snps["id"][i], snps["chr"][i], snps["bp"][i], snps["a1"][i], f)
 
-    # --- phenotype: sample individuals until the case/control quota is filled ---------
-    n_target = args.n_cases + args.n_controls
-    beta = np.full(len(hit_idx), math.log(1.6))   # start at OR 1.6 per A1 allele
-    sign = np.where(rng.random(len(hit_idx)) < 0.5, 1.0, -1.0)   # risk on A1 or A2
-    beta_sex, beta_age = math.log(1.3), math.log(1.05)          # males and older people at higher risk
-    # One fixed pool of candidate people (common random numbers): every tuning round uses the
-    # same people and the same random draws, so a larger effect always gives a stronger signal.
-    pool_n = int(3 * n_target / min(args.prevalence, 0.5))
-    p_sex = rng.integers(1, 3, pool_n)                                    # 1 = male, 2 = female
-    p_age = np.clip(rng.normal(62, 9, pool_n), 35, 90)
-    p_donor = rng.integers(0, len(eur), (len(hit_idx), pool_n))           # index into eur
-    p_g = np.take_along_axis(hit_geno, p_donor, axis=1).astype(np.int8)
-    p_g = np.where(p_g < 0, 0, p_g)
-    p_u = rng.random(pool_n)
-    for attempt in range(1, 61):
-        b = beta * sign
-        b0 = math.log(args.prevalence / (1 - args.prevalence)) - float(np.sum(b * 2 * hit_freq)) \
-            - beta_sex * 0.5
-        lin = b0 + (b[:, None] * p_g).sum(axis=0) + beta_sex * (p_sex == 1) + beta_age * (p_age - 62) / 5
-        is_case = p_u < logistic(lin)
-        case_ix = np.where(is_case)[0][:args.n_cases]
-        ctrl_ix = np.where(~is_case)[0][:args.n_controls]
-        if len(case_ix) < args.n_cases or len(ctrl_ix) < args.n_controls:
-            sys.exit("ERROR: candidate pool too small; increase --prevalence or lower --n-cases")
-        pvals = [allelic_p(p_g[h, case_ix], p_g[h, ctrl_ix]) for h in range(len(hit_idx))]
-        weak = [h for h, pv in enumerate(pvals) if pv > args.target_p]
-        log.info("Effect tuning round %d: ORs %s | allelic P %s", attempt,
-                 ", ".join(f"{math.exp(x):.2f}" for x in beta), ", ".join(f"{pv:.1e}" for pv in pvals))
-        if not weak:
-            break
-        for h in weak:
-            beta[h] *= 1.05
+    # --- phenotype -------------------------------------------------------------------
+    if qt:
+        # quantitative: LDL-cholesterol-like trait from the causal SNPs, sex, age and noise.
+        # Fixed people and noise (common random numbers), so a larger effect always helps.
+        n = args.n_samples
+        sex = rng.integers(1, 3, n).astype(np.int8)
+        age = np.clip(rng.normal(55, 10, n), 30, 85)
+        sub = (rng.random(n) < args.strat_fraction) if strat else np.zeros(n, dtype=bool)
+        hit_donor = np.where(sub[:, None], sub_pos[rng.integers(0, max(1, len(sub_pos)), (n, len(hit_idx)))],
+                             main_pos[rng.integers(0, len(main_pos), (n, len(hit_idx)))])   # index into eur
+        q_g = np.take_along_axis(hit_geno, hit_donor.T, axis=1).astype(np.int8)
+        q_g = np.where(q_g < 0, 0, q_g)
+        noise = rng.normal(0, 1, n)
+        beta = np.full(len(hit_idx), 0.12)                                  # SD units per A1 allele
+        sign = np.where(rng.random(len(hit_idx)) < 0.5, 1.0, -1.0)
+        cov = 0.15 * (sex == 1) + 0.02 * (age - 55) + 0.6 * sub   # the subgroup has a higher trait
+        for attempt in range(1, 81):
+            y = ((beta * sign)[:, None] * q_g).sum(axis=0) + cov + noise
+            pvals = [linear_p(q_g[h], y) for h in range(len(hit_idx))]
+            weak = [h for h, pv in enumerate(pvals) if pv > args.target_p]
+            log.info("Effect tuning round %d: effects (SD/allele) %s | P %s", attempt,
+                     ", ".join(f"{x:.2f}" for x in beta), ", ".join(f"{pv:.0e}" for pv in pvals))
+            if not weak:
+                break
+            for h in weak:
+                beta[h] *= 1.05
+        else:
+            log.warning("Not all causal SNPs reach P < %g; consider more samples or --target-p", args.target_p)
+        trait = 3.4 + 0.9 * (y - y.mean()) / y.std()                       # mmol/L
+        status = None
+        log.info("Trait: mean %.2f, SD %.2f mmol/L; variance explained by the causal SNPs %.1f%%",
+                 trait.mean(), trait.std(),
+                 100 * np.var(((beta * sign)[:, None] * q_g).sum(axis=0)) / np.var(y))
     else:
-        log.warning("Not all causal SNPs reach P < %g; consider more cases or --target-p", args.target_p)
-    sel_ix = np.concatenate([case_ix, ctrl_ix])
-    cases = [(int(p_sex[k]), float(p_age[k]), p_donor[:, k].copy(), p_g[:, k].copy()) for k in case_ix]
-    controls = [(int(p_sex[k]), float(p_age[k]), p_donor[:, k].copy(), p_g[:, k].copy()) for k in ctrl_ix]
-    people = cases + controls
-    status = np.array([2] * len(cases) + [1] * len(controls), dtype=np.int8)
-    sex = np.array([r[0] for r in people], dtype=np.int8)
-    age = np.array([r[1] for r in people])
-    hit_donor = np.array([r[2] for r in people])              # (n_target x n_hits), index into eur
-    perm = rng.permutation(n_target)                           # mix cases and controls
-    status, sex, age, hit_donor = status[perm], sex[perm], age[perm], hit_donor[perm]
-    n = n_target
+        # binary: sample individuals until the case/control quota is filled ---------
+        n_target = args.n_cases + args.n_controls
+        beta = np.full(len(hit_idx), math.log(1.6))   # start at OR 1.6 per A1 allele
+        sign = np.where(rng.random(len(hit_idx)) < 0.5, 1.0, -1.0)   # risk on A1 or A2
+        beta_sex, beta_age = math.log(1.3), math.log(1.05)          # males and older people at higher risk
+        # One fixed pool of candidate people (common random numbers): every tuning round uses the
+        # same people and the same random draws, so a larger effect always gives a stronger signal.
+        pool_n = int(3 * n_target / min(args.prevalence, 0.5))
+        p_sex = rng.integers(1, 3, pool_n)                                    # 1 = male, 2 = female
+        p_age = np.clip(rng.normal(62, 9, pool_n), 35, 90)
+        p_sub = (rng.random(pool_n) < args.strat_fraction) if strat else np.zeros(pool_n, dtype=bool)
+        p_donor = np.where(p_sub[None, :], sub_pos[rng.integers(0, max(1, len(sub_pos)), (len(hit_idx), pool_n))],
+                           main_pos[rng.integers(0, len(main_pos), (len(hit_idx), pool_n))])  # index into eur
+        p_g = np.take_along_axis(hit_geno, p_donor, axis=1).astype(np.int8)
+        p_g = np.where(p_g < 0, 0, p_g)
+        p_u = rng.random(pool_n)
+        for attempt in range(1, 61):
+            b = beta * sign
+            b0 = math.log(args.prevalence / (1 - args.prevalence)) - float(np.sum(b * 2 * hit_freq)) \
+                - beta_sex * 0.5
+            lin = b0 + (b[:, None] * p_g).sum(axis=0) + beta_sex * (p_sex == 1) + beta_age * (p_age - 62) / 5 \
+                + math.log(3.0) * p_sub                                     # the subgroup has a higher risk
+            is_case = p_u < logistic(lin)
+            case_ix = np.where(is_case)[0][:args.n_cases]
+            ctrl_ix = np.where(~is_case)[0][:args.n_controls]
+            if len(case_ix) < args.n_cases or len(ctrl_ix) < args.n_controls:
+                sys.exit("ERROR: candidate pool too small; increase --prevalence or lower --n-cases")
+            pvals = [allelic_p(p_g[h, case_ix], p_g[h, ctrl_ix]) for h in range(len(hit_idx))]
+            weak = [h for h, pv in enumerate(pvals) if pv > args.target_p]
+            log.info("Effect tuning round %d: ORs %s | allelic P %s", attempt,
+                     ", ".join(f"{math.exp(x):.2f}" for x in beta), ", ".join(f"{pv:.1e}" for pv in pvals))
+            if not weak:
+                break
+            for h in weak:
+                beta[h] *= 1.05
+        else:
+            log.warning("Not all causal SNPs reach P < %g; consider more cases or --target-p", args.target_p)
+        sel_ix = np.concatenate([case_ix, ctrl_ix])
+        cases = [(int(p_sex[k]), float(p_age[k]), p_donor[:, k].copy(), p_g[:, k].copy()) for k in case_ix]
+        controls = [(int(p_sex[k]), float(p_age[k]), p_donor[:, k].copy(), p_g[:, k].copy()) for k in ctrl_ix]
+        people = cases + controls
+        status = np.array([2] * len(cases) + [1] * len(controls), dtype=np.int8)
+        sex = np.array([r[0] for r in people], dtype=np.int8)
+        age = np.array([r[1] for r in people])
+        hit_donor = np.array([r[2] for r in people])              # (n_target x n_hits), index into eur
+        perm = rng.permutation(n_target)                           # mix cases and controls
+        sub = p_sub[np.concatenate([case_ix, ctrl_ix])]
+        status, sex, age, hit_donor, sub = status[perm], sex[perm], age[perm], hit_donor[perm], sub[perm]
+        n = n_target
+        trait = None
     iid = np.array([f"DUMMY{i + 1:05d}" for i in range(n)])
+    # groups for the spurious associations: cases/controls, or upper/lower half of the trait
+    if qt:
+        hi_grp, lo_grp = np.where(trait > np.median(trait))[0], np.where(trait <= np.median(trait))[0]
+        top_grp = np.where(trait >= np.quantile(trait, 0.9))[0]
+        assoc_p = lambda g: linear_p(g, trait)
+    else:
+        hi_grp, lo_grp = np.where(status == 2)[0], np.where(status == 1)[0]
+        top_grp = hi_grp
+        assoc_p = lambda g: allelic_p_status(g, status)
 
     # --- planted QC issues -----------------------------------------------------------
     truth = []
@@ -507,10 +621,11 @@ def main():
                 for i in take(6):
                     ancestry[i] = pool
                     truth.append(("non_european", iid[i], f"ancestry {name}"))
-        for i in take(5):
-            j = int(pick.pop())
-            relatives[i] = j
-            truth.append(("first_degree_relative", iid[i], f"related to {iid[j]}"))
+        for share, name, k in ((0.5, "first_degree_relative", 5), (0.25, "second_degree_relative", 5)):
+            for i in take(k):
+                j = int(pick.pop())
+                relatives[i] = (j, share)
+                truth.append((name, iid[i], f"related to {iid[j]} (about {share:.0%} of the genome shared)"))
         for i in take(3):
             j = int(pick.pop())
             duplicates[i] = j
@@ -545,11 +660,24 @@ def main():
             miss_snp[s] = rng.uniform(0.03, 0.10)
             truth.append(("high_missingness_snp", snps["id"][s], f"missing rate {miss_snp[s]:.3f}"))
 
+    if strat:
+        sub_ids = [iid[i] for i in range(n) if sub[i] and i not in ancestry]
+        where = (f"{sum(1 for i in range(n) if sub[i] and status[i] == 2)} cases, "
+                 f"{sum(1 for i in range(n) if sub[i] and status[i] == 1)} controls") if not qt else "higher trait"
+        truth.append(("population_substructure", f"{len(sub_ids)} samples",
+                      f"Finnish-donor subgroup ({where}); corrected by principal components: {','.join(sub_ids)}"))
+        log.info("Population stratification: %d samples in the Finnish-donor subgroup (%s)", len(sub_ids), where)
+
     # --- genotypes, chromosome by chromosome -------------------------------------------
-    hit_chr_of = {int(snps["chr"][h]): (k, int(np.searchsorted(snps["bp"][snps["chr"] == snps["chr"][h]],
-                                                                 snps["bp"][h])))
-                  for k, h in enumerate(hit_idx)}
-    sex_pool = {1: np.searchsorted(eur, eur_m), 2: np.searchsorted(eur, eur_f)}   # positions in eur
+    hit_chr_of = {}      # chromosome -> list of (hit number, index within the chromosome)
+    for k, h in enumerate(hit_idx):
+        c_ = int(snps["chr"][h])
+        hit_chr_of.setdefault(c_, []).append(
+            (k, int(np.searchsorted(snps["bp"][snps["chr"] == snps["chr"][h]], snps["bp"][h]))))
+    sex_pos = {1: np.searchsorted(eur, eur_m), 2: np.searchsorted(eur, eur_f)}    # positions in eur
+    grp_pool = {g: (sub_pos if g else main_pos) for g in (True, False)}
+    sex_pool = {(sx, g): (np.intersect1d(sex_pos[sx], grp_pool[g]) if len(np.intersect1d(sex_pos[sx], grp_pool[g]))
+                          else sex_pos[sx]) for sx in (1, 2) for g in (True, False)}
     with open(out + ".bed", "wb") as fbed, open(out + ".bim", "w") as fbim:
         fbed.write(BED_MAGIC)
         for c in CHR_ORDER:
@@ -566,12 +694,12 @@ def main():
             for i in range(n):
                 if c == 24:                                     # Y: males only, one donor
                     if sex[i] == 1:
-                        G[:, i] = d_eur[:, rng.choice(sex_pool[1])]
+                        G[:, i] = d_eur[:, rng.choice(sex_pool[(1, bool(sub[i]))])]
                     else:
                         G[:, i] = -1
                     continue
                 if c == 26:                                     # MT: one donor, whole chromosome
-                    G[:, i] = d_eur[:, rng.integers(len(eur))]
+                    G[:, i] = d_eur[:, rng.choice(grp_pool[bool(sub[i])])]
                     continue
                 if i in ancestry:                               # non-European sample
                     pool_g = d_afr if ancestry[i] is afr else d_asn
@@ -581,26 +709,29 @@ def main():
                         pool = np.where(psex == sex[i])[0] if (psex == sex[i]).any() else pool
                 else:
                     pool_g = d_eur
-                    pool = sex_pool[int(sex[i])] if c in (23, 25) else np.arange(len(eur))
+                    pool = sex_pool[(int(sex[i]), bool(sub[i]))] if c in (23, 25) else grp_pool[bool(sub[i])]
                 starts = segment_plan(bp, seg_len, rng)
+                if c in hit_chr_of and len(hit_chr_of[c]) > 1:  # causal SNPs always in separate segments
+                    poss = sorted(p_ for _, p_ in hit_chr_of[c])
+                    starts = np.unique(np.concatenate([starts, [(a + b) // 2 + 1 for a, b in zip(poss, poss[1:])]]))
                 ends = np.append(starts[1:], len(sel))
                 donors = rng.choice(pool, len(starts))
-                if c in hit_chr_of and i not in ancestry:      # the causal SNP keeps its sampled donor
-                    k, pos = hit_chr_of[c]
-                    seg = np.searchsorted(starts, pos, side="right") - 1
-                    donors[seg] = hit_donor[i, k]
+                if c in hit_chr_of and i not in ancestry:      # each causal SNP keeps its sampled donor
+                    for k, pos in hit_chr_of[c]:
+                        seg = np.searchsorted(starts, pos, side="right") - 1
+                        donors[seg] = hit_donor[i, k]
                 for s0, s1, d in zip(starts, ends, donors):
                     G[s0:s1, i] = pool_g[s0:s1, d]
             if c in (23, 24):                                   # males are hemizygous: no hets
                 male = sex == 1
                 Gm = G[:, male]; Gm[Gm == 1] = -1; G[:, male] = Gm
-            for i, j in relatives.items():                     # share about half of the segments
+            for i, (j, share) in relatives.items():            # share part of the genome with a relative
                 if c in (23, 24, 25, 26):                       # autosomes only (sexes may differ)
                     continue
                 starts = segment_plan(bp, seg_len, rng)
                 ends = np.append(starts[1:], len(sel))
                 for s0, s1 in zip(starts, ends):
-                    if rng.random() < 0.5:
+                    if rng.random() < share:
                         G[s0:s1, i] = G[s0:s1, j]
             for i, j in duplicates.items():                    # copy with 0.2% genotyping errors
                 G[:, i] = G[:, j]
@@ -620,12 +751,12 @@ def main():
                 if kind is None:
                     continue
                 g = G[s_local]
-                ctrl, case = np.where(status == 1)[0], np.where(status == 2)[0]
+                ctrl, case = lo_grp, hi_grp
                 if kind == "rare_variant":
-                    # nearly monomorphic; minor-allele carriers are almost all cases (MAF < 1%)
+                    # nearly monomorphic; minor-allele carriers are almost all cases / high-trait people (MAF < 1%)
                     major = 2 if np.mean(g[g >= 0]) >= 1 else 0
                     g[g >= 0] = major
-                    carriers = np.concatenate([rng.choice(case, 24, replace=False), rng.choice(ctrl, 2, replace=False)])
+                    carriers = np.concatenate([rng.choice(top_grp, 24, replace=False), rng.choice(ctrl, 2, replace=False)])
                     g[carriers] = 1
                 else:
                     minor_hom = 0 if np.mean(g[g >= 0]) >= 1 else 2
@@ -641,14 +772,14 @@ def main():
                             # in controls, heterozygotes are called as major homozygotes
                             ht = ctrl[t[ctrl] == 1]
                             t[ht[rng.random(len(ht)) < strength]] = 2 - minor_hom
-                        if allelic_p_status(t, status) < 1e-9:
+                        if assoc_p(t) < 1e-9:
                             break
                     g[:] = t
-                p_sp = allelic_p_status(g, status)
+                p_sp = assoc_p(g)
                 if p_sp > 5e-8:
                     log.warning("Spurious SNP %s (%s) only reaches P %.1e", snps["id"][s_global], kind, p_sp)
                 truth.append(("spurious_" + kind, snps["id"][s_global],
-                              f"chr{c}:{snps['bp'][s_global]}; allelic P before QC {p_sp:.1e}"))
+                              f"chr{c}:{snps['bp'][s_global]}; P before QC {p_sp:.1e}"))
                 log.info("Spurious association (%s): %s chr%d:%d, P %.1e", kind, snps["id"][s_global], c,
                          snps["bp"][s_global], p_sp)
             # missingness: per sample and per SNP (in blocks, to limit memory)
@@ -666,7 +797,8 @@ def main():
     # --- fam, covariates, truth --------------------------------------------------------
     with open(out + ".fam", "w") as fh:
         for i in range(n):
-            fh.write(f"{iid[i]}\t{iid[i]}\t0\t0\t{reported_sex[i]}\t{status[i]}\n")
+            ph = f"{trait[i]:.3f}" if qt else str(status[i])
+            fh.write(f"{iid[i]}\t{iid[i]}\t0\t0\t{reported_sex[i]}\t{ph}\n")
     with open(out + ".covar", "w") as fh:
         fh.write("FID\tIID\tAGE\tSEX\n")
         for i in range(n):
@@ -674,14 +806,25 @@ def main():
     with open(out + ".truth.txt", "w") as fh:
         fh.write(f"# {VERSION_NAME} v{VERSION}, seed {args.seed}, reference {ref}\n")
         fh.write("type\tid\tdetails\n")
+        fh.write(f"# trait: {args.trait}" + (" (LDL-cholesterol-like, mmol/L)\n" if qt else "\n"))
         for k, h in enumerate(hit_idx):
             risk = snps["a1"][h] if sign[k] > 0 else snps["a2"][h]
-            fh.write(f"causal_snp\t{snps['id'][h]}\tchr{snps['chr'][h]}:{snps['bp'][h]}; risk allele {risk}; "
-                     f"OR {math.exp(beta[k]):.2f} per risk allele; allelic P before planted QC issues {pvals[k]:.2e}\n")
+            if qt:
+                gk = np.where(q_g[k] >= 0, q_g[k], 0).astype(float)
+                slope = abs(np.polyfit(gk, trait, 1)[0])
+                eff = f"effect {slope:.3f} mmol/L per increasing allele"
+            else:
+                eff = f"OR {math.exp(beta[k]):.2f} per risk allele"
+            fh.write(f"causal_snp\t{snps['id'][h]}\tchr{snps['chr'][h]}:{snps['bp'][h]}; "
+                     f"{'increasing' if qt else 'risk'} allele {risk}; {eff}; P before planted QC issues {pvals[k]:.2e}\n")
         for t in truth:
             fh.write("\t".join(str(x) for x in t) + "\n")
-    log.info("Done: %d cases, %d controls, %d SNPs -> %s.{bed,bim,fam,covar,truth.txt}",
-             int((status == 2).sum()), int((status == 1).sum()), len(snps["row"]), out)
+    if qt:
+        log.info("Done: %d people (%d male), quantitative trait, %d SNPs -> %s.{bed,bim,fam,covar,truth.txt}",
+                 n, int((sex == 1).sum()), len(snps["row"]), out)
+    else:
+        log.info("Done: %d cases, %d controls (%d male), %d SNPs -> %s.{bed,bim,fam,covar,truth.txt}",
+                 int((status == 2).sum()), int((status == 1).sum()), int((sex == 1).sum()), len(snps["row"]), out)
 
 
 if __name__ == "__main__":

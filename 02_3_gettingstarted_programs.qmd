@@ -109,5 +109,5 @@ Nowadays, a lot of people also use programs like [SNPTEST](snptest){target="_bla
 Mendelian randomization can be done either with the [SMR](http://cnsgenomics.com/software/smr/#Overview){target="_blank"} or [GSMR](http://cnsgenomics.com/software/gsmr/){target="_blank"} function from GCTA, or with R-packages, like [`TwoSampleMR`](https://mrcieu.github.io/TwoSampleMR/){target="_blank"}.
 
 
-The next thing we'll cover are the instructions to setup your macOS system in @sec-getting-started-standalone.
+Next, we set up your working environment in @sec-working-environment. Following the course? Then everything is already installed on CoCalc (@sec-course-cocalc).
 

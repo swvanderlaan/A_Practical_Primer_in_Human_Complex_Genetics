@@ -1,11 +1,10 @@
-# WTCCC1: a GWAS on coronary artery disease (CAD) {#sec-wtccc1}
+# WTCCC1: quality control {#sec-wtccc1-qc}
 <!-- ![](./img/_headers/interactive_plot.png){width=100%} -->
 ```{r, message = FALSE, warning = FALSE, echo = FALSE, eval = TRUE, include = FALSE}
 #| label: load-functions-packages
 source("scripts/functions.R")
 source("scripts/colors.R")
 source("scripts/packages.R")
-COURSE_loc = "~/Desktop/practical"
 ```
 
 ```{r, include = FALSE}
@@ -20,7 +19,7 @@ if(!knitr:::is_html_output())
 ```{r, message = FALSE, warning = FALSE, echo = FALSE, eval = TRUE, include = FALSE}
 #| label: getting_started
 # general setting to apply to all chunks - can be overrode per chunk.
-opts_chunk$set(echo = FALSE, 
+opts_chunk$set(echo = TRUE, 
                warning = FALSE, 
                message = FALSE, 
                out.width = "85%", 
@@ -29,16 +28,17 @@ opts_chunk$set(echo = FALSE,
 ```
 As usual, we start by exploring the data in hand.
 
-First, we create a working directory for the WTCCC1 data.
+First, let's make a clean slate and create a working directory for the WTCCC1 data.
 
 ```{.bash filename="Terminal"}
+clear
 mkdir -v ~/wtccc1
 ```
 
 Next, we'll run a few `plink` commands
 
 ```{.bash filename="Terminal"}
-plink --bfile ~/data/shared/wtccc1/CADn1871_500Kb37fwd --bmerge wtccc1/UKBSn1397_500Kb37fwd --make-bed --out wtccc1/wtccc1 && \
+plink --bfile ~/data/shared/wtccc1/CADn1871_500Kb37fwd --bmerge ~/data/shared/wtccc1/UKBSn1397_500Kb37fwd --make-bed --out wtccc1/wtccc1 && \
 plink --bfile wtccc1/wtccc1 --freq --out wtccc1/wtccc1 && \
 plink --bfile wtccc1/wtccc1 --hardy --out wtccc1/wtccc1 && \
 plink --bfile wtccc1/wtccc1 --missing --out wtccc1/wtccc1 && \
@@ -58,6 +58,23 @@ wtccc1_IMISS <- data.table::fread("wtccc1/wtccc1.imiss")
 wtccc1_LMISS <- data.table::fread("wtccc1/wtccc1.lmiss")
 
 wtccc1_HWE$logP <- -log10(wtccc1_HWE$P)
+wtccc1_LMISS$callrate <- 1 - wtccc1_LMISS$F_MISS
+wtccc1_IMISS$callrate <- 1 - wtccc1_IMISS$F_MISS
+
+```
+
+```{r, eval = FALSE, echo = FALSE, include = FALSE}
+#| label: WTCCC1raw-book
+library("data.table")
+
+wtccc1_HWE <- data.table::fread("data/wtccc1/wtccc1.hwe")
+wtccc1_FRQ <- data.table::fread("data/wtccc1/wtccc1.frq")
+wtccc1_IMISS <- data.table::fread("data/wtccc1/wtccc1.imiss")
+wtccc1_LMISS <- data.table::fread("data/wtccc1/wtccc1.lmiss")
+
+wtccc1_HWE$logP <- -log10(wtccc1_HWE$P)
+wtccc1_LMISS$callrate <- 1 - wtccc1_LMISS$F_MISS
+wtccc1_IMISS$callrate <- 1 - wtccc1_IMISS$F_MISS
 ```
 
 Let's investigate the HWE p-value in the whole cohort, and per stratum (cases and controls) with the code below.
@@ -78,7 +95,7 @@ ggpubr::gghistogram(wtccc1_HWE, x = "logP",
                     xlab = "HWE -log10(P)") +
   ggplot2::geom_vline(xintercept = 5, linetype = "dashed",
                       color = "#E55738", size = 1)
-ggplot2::ggsave("wtccc1/wtccc1-hwe.png", width = 7, height = 9, units = "in"), plot = ggplot2::last_plot())
+ggplot2::ggsave("wtccc1/wtccc1-hwe.png", plot = ggplot2::last_plot(), width = 7, height = 9, units = "in")
 ```
 
 This will result in @fig-show-wtccc1-hwe.
@@ -100,7 +117,7 @@ ggpubr::gghistogram(wtccc1_FRQ, x = "MAF",
                     xlab = "minor allele frequency") +
   ggplot2::geom_vline(xintercept = 0.05, linetype = "dashed",
                       color = "#E55738", size = 1)
-ggplot2::ggsave(paste0(COURSE_loc, "/wtccc1/wtccc1-freq.png"), plot = ggplot2::last_plot(), width = 7, height = 5, units = "in")
+ggplot2::ggsave("wtccc1/wtccc1-freq.png", plot = ggplot2::last_plot(), width = 7, height = 5, units = "in")
 ```
 
 This will result in @fig-show-wtccc1-freq.
@@ -115,8 +132,6 @@ There could be sample with very poor overall call rate, where for many SNPs ther
 ```{r, eval = FALSE}
 #| label: WTCCC1 callrate samples
 #| filename: "R"
-wtccc1_IMISS$callrate <- 1 - wtccc1_IMISS$F_MISS
-
 ggpubr::gghistogram(wtccc1_IMISS, x = "callrate",
                     add = "mean", add.params = list(color = "#595A5C", linetype = "dashed", size = 1),
                     rug = TRUE, bins = 50,
@@ -124,7 +139,7 @@ ggpubr::gghistogram(wtccc1_IMISS, x = "callrate",
                     xlab = "per sample call rate") +
   ggplot2::geom_vline(xintercept = 0.95, linetype = "dashed",
                       color = "#E55738", size = 1)
-ggplot2::ggsave(paste0(COURSE_loc, "/wtccc1/wtccc1-sample-call-rate.png"), plot = ggplot2::last_plot(), width = 7, height = 5, units = "in")
+ggplot2::ggsave("wtccc1/wtccc1-sample-call-rate.png", plot = ggplot2::last_plot(), width = 7, height = 5, units = "in")
 ```
 
 This will result in @fig-show-wtccc1-callratesample.
@@ -135,13 +150,13 @@ This will result in @fig-show-wtccc1-callratesample.
 knitr::include_graphics(rep("img/gwas_wtccc/WTCCC1-callrate-samples.png"))
 ```
 
+> Question: What do you notice in the 'per sample call rate' graph? Can you think of a reason why this is? And how would you deal with this?
+
 Lastly, we must inspect the per SNP call rate; we need to know if there are SNPs that have no data for many samples. We will want to identify such SNPs and exclude these.
 
 ```{r, eval = FALSE}
 #| label: WTCCC1 callrate SNPs
 #| filename: "R"
-wtccc1_LMISS$callrate <- 1 - wtccc1_LMISS$F_MISS
-
 ggpubr::gghistogram(wtccc1_LMISS, x = "callrate",
                     add = "mean", add.params = list(color = "#595A5C", linetype = "dashed", size = 1),
                     rug = TRUE, bins = 50,
@@ -149,7 +164,7 @@ ggpubr::gghistogram(wtccc1_LMISS, x = "callrate",
                     xlab = "per SNP call rate") +
   ggplot2::geom_vline(xintercept = 0.95, linetype = "dashed",
                       color = "#E55738", size = 1)
-ggplot2::ggsave(paste0(COURSE_loc, "/wtccc1/wtccc1-snp-call-rate.png"), plot = ggplot2::last_plot(), width = 7, height = 5, units = "in")
+ggplot2::ggsave("wtccc1/wtccc1-snp-call-rate.png", plot = ggplot2::last_plot(), width = 7, height = 5, units = "in")
 ```
 
 This will result in @fig-show-wtccc1-callratesnp.
@@ -164,11 +179,11 @@ knitr::include_graphics(rep("img/gwas_wtccc/WTCCC1-callrate-SNPs.png"))
 
 Now that we have handle on the data, we can filter it. 
 
-> Do you have any thoughts on that? Do you agree with the filters I set below? How would you do it differently and why?
-
 ```{.bash filename="Terminal"}
 plink --bfile wtccc1/wtccc1 --exclude wtccc1/wtccc1-fail-diffmiss-qc.txt --maf 0.01 --geno 0.05 --hwe 0.00001 --make-bed --out wtccc1/wtccc1_clean
 ```
+
+> Question: Do you have any thoughts on that? Do you agree with the filters I set below? How would you do it differently and why?
 
 ## Ancestral background
 
@@ -184,7 +199,7 @@ We will face the same issue as before with our dummy dataset with respect to `EI
 For PCA we need to perform extreme clean.
 
 ```{.bash filename="Terminal"}
-plink --bfile wtccc1/wtccc1_clean --maf 0.1 --geno 0.1 --indep-pairwise 100 50 0.2 --exclude support/exclude_problematic_range.txt --make-bed --out wtccc1/wtccc1_temp
+plink --bfile wtccc1/wtccc1_clean --maf 0.1 --geno 0.1 --indep-pairwise 100 50 0.2 --exclude ~/data/shared/support/exclude_problematic_range.txt --make-bed --out wtccc1/wtccc1_temp
 
 plink --bfile wtccc1/wtccc1_temp --exclude wtccc1/wtccc1_temp.prune.out --make-bed --out wtccc1/wtccc1_extrclean
 
@@ -195,83 +210,142 @@ cat wtccc1/wtccc1_extrclean.bim | awk '{ print $2 }' > wtccc1/wtccc1_extrclean.v
 cat wtccc1/wtccc1.bim | grep "rs" > wtccc1/all.variants.txt
 ```
 
+Notice that you are using real world data: there are thousands of variants 'pruned' due to the `--indep-pairwise 100 50 0.2`-flag.
+
 **Merging WTCCC1 with 1000G phase 1**
 
 Now we are ready to extract the WTCCC1 variants from the 1000G phase 1 reference
 
 ```{.bash filename="Terminal"}
-plink --bfile ref_1kg_phase1_all/1kg_phase1_all --extract wtccc1/all.variants.txt --make-bed --out ref_1kg_phase1_all/1kg_phase1_wtccc1
+plink --bfile ~/data/shared/ref_1kg_phase1_all/1kg_phase1_all --extract wtccc1/all.variants.txt --make-bed --out wtccc1/1kg_phase1_wtccc1
 ```
 
 Extracting the A/T and C/G SNPs as well. 
 
 ```{.bash filename="Terminal"}
-cat ref_1kg_phase1_all/1kg_phase1_wtccc1.bim | \
+cat wtccc1/1kg_phase1_wtccc1.bim | \
 awk '($5 == "A" && $6 == "T") || ($5 == "T" && $6 == "A") || ($5 == "C" && $6 == "G") || ($5 == "G" && $6 == "C")' | awk '{ print $2, $1, $4, $3, $5, $6 }' \
-> ref_1kg_phase1_all/all.1kg_wtccc1.atcg.variants.txt
+> wtccc1/all.1kg_wtccc1.atcg.variants.txt
 ```
 
 ```{.bash filename="Terminal"}
-plink --bfile ref_1kg_phase1_all/1kg_phase1_wtccc1 --exclude ref_1kg_phase1_all/all.1kg_wtccc1.atcg.variants.txt --make-bed --out ref_1kg_phase1_all/1kg_phase1_wtccc1_no_atcg
+plink --bfile wtccc1/1kg_phase1_wtccc1 --exclude wtccc1/all.1kg_wtccc1.atcg.variants.txt --make-bed --out wtccc1/1kg_phase1_wtccc1_no_atcg
 
-plink --bfile ref_1kg_phase1_all/1kg_phase1_wtccc1_no_atcg --extract wtccc1/wtccc1_extrclean.variants.txt --make-bed --out ref_1kg_phase1_all/1kg_phase1_raw_no_atcg_wtccc1
+plink --bfile wtccc1/1kg_phase1_wtccc1_no_atcg --extract wtccc1/wtccc1_extrclean.variants.txt --make-bed --out wtccc1/1kg_phase1_raw_no_atcg_wtccc1
 ```
 
 Finally we will merge the datasets. 
 
 ```{.bash filename="Terminal"}
-plink --bfile wtccc1/wtccc1_extrclean --bmerge ref_1kg_phase1_all/1kg_phase1_raw_no_atcg_wtccc1 --maf 0.1 --geno 0.1 --exclude support/exclude_problematic_range.txt --make-bed --out wtccc1/wtccc1_extrclean_1kg
+plink --bfile wtccc1/wtccc1_extrclean --bmerge wtccc1/1kg_phase1_raw_no_atcg_wtccc1 --maf 0.1 --geno 0.1 --exclude ~/data/shared/support/exclude_problematic_range.txt --make-bed --out wtccc1/wtccc1_extrclean_1kg
 ```
 
 ### Running PCA
 
-```{.bash filename="Terminal"}
-cp -v wtccc1/wtccc1_extrclean_1kg.bim wtccc1/wtccc1_extrclean_1kg.pedsnp
-cp -v wtccc1/wtccc1_extrclean_1kg.fam wtccc1/wtccc1_extrclean_1kg.pedind
-```
-
-Now that the cleaning is done, we can execute the actual PCA. 
+Great, we've prepared our dummy project data and merged this with 1000G phase 1. Let's execute the PCA using `--pca` in `PLINK`.
 
 ```{.bash filename="Terminal"}
-perl ~/git/EIG/bin/smartpca.perl \
--i wtccc1/wtccc1_extrclean_1kg.bed \
--a wtccc1/wtccc1_extrclean_1kg.pedsnp \
--b wtccc1/wtccc1_extrclean_1kg.pedind \
--k 10 \
--o wtccc1/wtccc1_extrclean_1kg.pca \
--p wtccc1/wtccc1_extrclean_1kg.plot \
--e wtccc1/wtccc1_extrclean_1kg.eval \
--l wtccc1/wtccc1_extrclean_1kg.log \
--m 5 \
--t 10 \
--s 6.0 \
--w ref_1kg_phase1_all/1kg-pca-populations.txt
+plink --bfile wtccc1/wtccc1_extrclean_1kg --pca --out wtccc1/wtccc1_extrclean_1kg
 ```
 
 ### Plotting PCA
 
-If all is peachy, you were able to run the PCA for the WTCCC1 data against 1000G phase 1. Using `smartpca` (you know, `EIGENSOFT`) we have calculated principal components (PCs) and we can now start plotting them. Let's create a scatter diagram of the first two principal components, including all individuals in the file `wtccc1_extrclean_1kg.pca.evec` (the first and second principal components are columns 2 and 3, respectively). Use the data in column 4 to color the points according to sample origin. 
-
-> Please note! You may have been able to make `EIGENSOFT` to work. So you may have to change "/ref_pca_wtccc1/wtccc1_extrclean_1kg.pca.evec" to "/wtccc1/wtccc1_extrclean_1kg.pca.evec" in the command below. 
+If all is peachy, you were able to run the PCA for the WTCCC1 data against 1000G phase 1. Using `--pca` in `plink` we have calculated principal components (PCs) and we can now start plotting them. Let's create a scatter diagram of the first two principal components just like we did with the dummy data. 
 
 And we should visualize the PCA results: are these individuals really all from European (UK) ancestry? 
 
 ```{r, eval = FALSE}
-#| label: Load-PCA_WTCCC1_1kG
+#| label: load-PCA_WTCCC1_1kG
 #| filename: "R"
-PCA_WTCCC1_1kG <- data.table::fread(paste0(COURSE_loc,"/ref_pca_wtccc1/wtccc1_extrclean_1kg.pca.evec"), header = FALSE, skip = 1)
+PCA_eigenval <- data.table::fread("wtccc1/wtccc1_extrclean_1kg.eigenval")
+PCA_eigenvec <- data.table::fread("wtccc1/wtccc1_extrclean_1kg.eigenvec")
+ref_pop_raw <- data.table::fread("~/data/shared/ref_1kg_phase1_all/1kg_phase1_all.pheno")
+wtccc1_pop <- data.table::fread("wtccc1/wtccc1.fam")
+```
+
+```{r, eval = FALSE, echo = FALSE, include = FALSE}
+#| label: load-PCA_WTCCC1_1kG-book
+# to test the book locally
+PCA_eigenval <- data.table::fread("data/wtccc1/wtccc1_extrclean_1kg.eigenval")
+PCA_eigenvec <- data.table::fread("data/wtccc1/wtccc1_extrclean_1kg.eigenvec")
+ref_pop_raw <- data.table::fread("data/ref_1kg_phase1_all/1kg_phase1_all.pheno")
+wtccc1_pop <- data.table::fread("data/wtccc1/wtccc1.fam")
+```
+
+```{r, eval = FALSE, warning = FALSE}
+#| label: manage-pca-1kg-wtccc1-part1
+#| filename: "R"
+# Rename some 
+names(PCA_eigenval)[names(PCA_eigenval) == "V1"] <- "Eigenvalue"
+
+names(PCA_eigenvec)[names(PCA_eigenvec) == "V1"] <- "FID"
+names(PCA_eigenvec)[names(PCA_eigenvec) == "V2"] <- "IID"
+names(PCA_eigenvec)[names(PCA_eigenvec) == "V3"] <- "PC1"
+names(PCA_eigenvec)[names(PCA_eigenvec) == "V4"] <- "PC2"
+names(PCA_eigenvec)[names(PCA_eigenvec) == "V5"] <- "PC3"
+names(PCA_eigenvec)[names(PCA_eigenvec) == "V6"] <- "PC4"
+names(PCA_eigenvec)[names(PCA_eigenvec) == "V7"] <- "PC5"
+names(PCA_eigenvec)[names(PCA_eigenvec) == "V8"] <- "PC6"
+names(PCA_eigenvec)[names(PCA_eigenvec) == "V9"] <- "PC7"
+names(PCA_eigenvec)[names(PCA_eigenvec) == "V10"] <- "PC8"
+names(PCA_eigenvec)[names(PCA_eigenvec) == "V11"] <- "PC9"
+names(PCA_eigenvec)[names(PCA_eigenvec) == "V12"] <- "PC10"
+names(PCA_eigenvec)[names(PCA_eigenvec) == "V13"] <- "PC11"
+names(PCA_eigenvec)[names(PCA_eigenvec) == "V14"] <- "PC12"
+names(PCA_eigenvec)[names(PCA_eigenvec) == "V15"] <- "PC13"
+names(PCA_eigenvec)[names(PCA_eigenvec) == "V16"] <- "PC14"
+names(PCA_eigenvec)[names(PCA_eigenvec) == "V17"] <- "PC15"
+names(PCA_eigenvec)[names(PCA_eigenvec) == "V18"] <- "PC16"
+names(PCA_eigenvec)[names(PCA_eigenvec) == "V19"] <- "PC17"
+names(PCA_eigenvec)[names(PCA_eigenvec) == "V20"] <- "PC18"
+names(PCA_eigenvec)[names(PCA_eigenvec) == "V21"] <- "PC19"
+names(PCA_eigenvec)[names(PCA_eigenvec) == "V22"] <- "PC20"
+
+names(wtccc1_pop)[names(wtccc1_pop) == "V1"] <- "Family_ID"
+names(wtccc1_pop)[names(wtccc1_pop) == "V2"] <- "Individual_ID"
+names(wtccc1_pop)[names(wtccc1_pop) == "V5"] <- "Gender"
+names(wtccc1_pop)[names(wtccc1_pop) == "V6"] <- "Phenotype"
+wtccc1_pop$V3<- NULL
+wtccc1_pop$V4<- NULL
+
+wtccc1_pop$Population <- wtccc1_pop$Phenotype
+wtccc1_pop$Population[wtccc1_pop$Population == 2] <- "Case"
+wtccc1_pop$Population[wtccc1_pop$Population == 1] <- "Control"
+```
+
+```{r, eval = FALSE}
+#| label: load-pca-1kg-wtccc1-part2
+#| filename: "R"
+# we subset the data we need
+ref_pop <- subset(ref_pop_raw, select = c("Family_ID", "Individual_ID", "Gender", "Phenotype", "Population"))
+rm(ref_pop_raw)
+
+# we combine the reference and dummy information
+ref_wtccc1_pop <- rbind(wtccc1_pop, ref_pop)
 ```
 
 
 ```{r, eval = FALSE}
-#| label: Prep-PCA_WTCCC1_1kG
+#| label: load-pca-1kg-wtccc1-part3
+#| filename: "R"
+PCA_1kG <- merge(PCA_eigenvec,
+                 ref_wtccc1_pop,
+                 by.x = "IID",
+                 by.y = "Individual_ID",
+                 sort = FALSE,
+                 all.x = TRUE)
+```
+
+
+```{r, eval = FALSE, message = FALSE, warning = FALSE}
+#| label: pca-1000g-wtccc1
 #| filename: "R"
 # Population	Description	Super population	Code	Counts
 # ASW	African Ancestry in Southwest US	                          AFR	4	  #49A01D
 # CEU	Utah residents with Northern and Western European ancestry	EUR	7	  #E55738
 # CHB	Han Chinese in Bejing, China	                              EAS	8	  #9A3480
 # CHS	Southern Han Chinese, China	                                EAS	9	  #705296
-# CLM	Colombian in Medellin, Colombia	                            MR	10	  #8D5B9A
+# CLM	Colombian in Medellin, Colombia	                            MR	10	#8D5B9A
 # FIN	Finnish in Finland	                                        EUR	12	#2F8BC9
 # GBR	British in England and Scotland	                            EUR	13	#1290D9
 # IBS	Iberian populations in Spain	                              EUR	16	#1396D8
@@ -282,42 +356,37 @@ PCA_WTCCC1_1kG <- data.table::fread(paste0(COURSE_loc,"/ref_pca_wtccc1/wtccc1_ex
 # TSI	Toscani in Italy	                                          EUR	27	#4C81BF
 # YRI	Yoruba in Ibadan, Nigeria	                                  AFR	28	#C5D220
 
-PCA_WTCCC1_1kG$V12[PCA_WTCCC1_1kG$V12 == "2"] <- "CAD"
-PCA_WTCCC1_1kG$V12[PCA_WTCCC1_1kG$V12 == "1"] <- "UKBS"
-PCA_WTCCC1_1kG$V12[PCA_WTCCC1_1kG$V12 == "4"] <- "ASW"
-PCA_WTCCC1_1kG$V12[PCA_WTCCC1_1kG$V12 == "7"] <- "CEU"
-PCA_WTCCC1_1kG$V12[PCA_WTCCC1_1kG$V12 == "8"] <- "CHB"
-PCA_WTCCC1_1kG$V12[PCA_WTCCC1_1kG$V12 == "9"] <- "CHS"
-PCA_WTCCC1_1kG$V12[PCA_WTCCC1_1kG$V12 == "10"] <- "CLM"
-PCA_WTCCC1_1kG$V12[PCA_WTCCC1_1kG$V12 == "12"] <- "FIN"
-PCA_WTCCC1_1kG$V12[PCA_WTCCC1_1kG$V12 == "13"] <- "GBR"
-PCA_WTCCC1_1kG$V12[PCA_WTCCC1_1kG$V12 == "16"] <- "IBS"
-PCA_WTCCC1_1kG$V12[PCA_WTCCC1_1kG$V12 == "18"] <- "JPT"
-PCA_WTCCC1_1kG$V12[PCA_WTCCC1_1kG$V12 == "20"] <- "LWK"
-PCA_WTCCC1_1kG$V12[PCA_WTCCC1_1kG$V12 == "22"] <- "MXL"
-PCA_WTCCC1_1kG$V12[PCA_WTCCC1_1kG$V12 == "25"] <- "PUR"
-PCA_WTCCC1_1kG$V12[PCA_WTCCC1_1kG$V12 == "27"] <- "TSI"
-PCA_WTCCC1_1kG$V12[PCA_WTCCC1_1kG$V12 == "28"] <- "YRI"
-```
+PCA_1kGplot <- ggpubr::ggscatter(PCA_1kG, 
+                                 x = "PC1", 
+                                 y = "PC2",
+                                 color = "Population", 
+                                 palette = c("#49A01D", 
+                                             "#595A5C", 
+                                             "#E55738", 
+                                             "#9A3480", 
+                                             "#705296", 
+                                             "#8D5B9A", 
+                                             "#A2A3A4", 
+                                             "#2F8BC9", 
+                                             "#1290D9", 
+                                             "#1396D8", 
+                                             "#D5267B", 
+                                             "#78B113", 
+                                             "#F59D10", 
+                                             "#FBB820", 
+                                             "#4C81BF", 
+                                             "#C5D220"),
+                                 xlab = "principal component 1", ylab = "principal component 2") +
+  ggplot2::geom_vline(xintercept = 0.0023, linetype = "dashed",
+                      color = "#E55738", size = 1)
 
-
-```{r, eval = FALSE}
-#| label: WTCCC1-pca-1000g
-#| filename: "R"
-PCA_WTCCC1_1kGplot <- ggpubr::ggscatter(PCA_WTCCC1_1kG, x = "V2", y = "V3",
-                                        color = "V12",
-                                        palette = c("#49A01D", "#595A5C", "#E55738", "#9A3480", "#705296", 
-                                                    "#8D5B9A", "#2F8BC9", "#1290D9", "#1396D8", "#D5267B", 
-                                                    "#78B113", "#F59D10", "#FBB820", "#4C81BF", "#595A5C", "#C5D220"),
-                                        xlab = "principal component 1", ylab = "principal component 2") +
-  geom_hline(yintercept = 0.023, linetype = "dashed",
-                color = "#595A5C", size = 1)
-
-  ggpubr::ggpar(PCA_WTCCC1_1kGplot,
-            title = "Principal Component Analysis",
-            subtitle = "Reference population: 1000 G, phase 1",
-            legend.title = "Populations", legend = "right")
-
+p2 <-  ggpubr::ggpar(PCA_1kGplot,
+                     title = "Principal Component Analysis",
+                     subtitle = "Reference population: 1000 G, phase 1",
+                     legend.title = "Populations", legend = "right")
+ggplot2::ggsave("wtccc1/wtccc1-qc-pca-1000g.png", plot = p2, width = 9, height = 6, units = "in")
+p2
+rm(p2)
 ```
 
 We expect most individuals from the WTCCC to be 100% British, but a substantial group will have a different ancestral background as shown in the @fig-showwtccc1pca you just made.
@@ -337,8 +406,8 @@ In a similar fashion as in the example _gwas_ and _rawdata_ datasets, you should
 You're code would be something like below:
 
 ```{.bash filename="Terminal"}
-cat ~/data/shared/wtccc1/wtccc1_extrclean_1kg.pca.evec | tail -n +2 | \
-awk '$3 < 0.023' | awk '{ print $1 }' | awk -F":" '{ print $1, $2 }' > wtccc1/fail-ancestry-QC.txt
+cat wtccc1/wtccc1_extrclean_1kg.eigenvec | \
+awk '$3 < 0.0023' | awk '{ print $1, $2 }' > wtccc1/fail-ancestry-QC.txt
 ```
 
 Next we filter these samples and get a final fully QC'd dataset.
@@ -347,122 +416,9 @@ Next we filter these samples and get a final fully QC'd dataset.
 plink --bfile wtccc1/wtccc1_clean --exclude wtccc1/fail-ancestry-QC.txt --make-bed --out wtccc1/wtccc1_qc
 ```
 
+## Summary
 
+You have now explored the WTCCC1 genotype data by inspecting call rates, the HWE p-values and frequencies. You have also projected the WTCCC1 data on the 1000G phase 1 reference panel and removed samples that did not match the expected ancestry. This resulted in a fully quality controlled dataset (`wtccc1/wtccc1_qc`).
 
-## Association testing
-
-Now that we have explored the data, we are ready for some simple association testing. However, it would be great to have some PCs to correct for. We can use PLINK for that too.
-
-```{.bash filename="Terminal"}
-plink --bfile wtccc1/wtccc1_extrclean --exclude wtccc1/fail-ancestry-QC.txt --pca --out wtccc1/wtccc1_extrclean
-```
-
-Let's add those PCs to the covariates-file.
-```{.bash filename="Terminal"}
-echo "IID PC1 PC2 PC3 PC4 PC5 PC6 PC7 PC8 PC9 PC10 PC11 PC12 PC13 PC14 PC15 PC16 PC17 PC18 PC19 PC20" > wtccc1/wtccc1_qc.pca
-
-cat wtccc1/wtccc1_extrclean.eigenvec | awk '{ print $2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18,$19,$20,$21,$22}' >> wtccc1/wtccc1_qc.pca
-
-perl scripts/mergeTables.pl --file1 wtccc1/wtccc1_qc.pca --file2 wtccc1/wtccc1.covar --index IID --format NORM > wtccc1/wtccc1_qc.covar_pca
-```
-
-Exciting, now we are ready to perform a GWAS on CAD in WTCCC1.
-
-```{.bash filename="Terminal"}
-plink --bfile wtccc1/wtccc1_qc --logistic sex --covar wtccc1/wtccc1_qc.covar_pca --out wtccc1/wtccc1_qc_log_covar_pca
-```
-
-After you ran the association analysis, you're ready to process the data and take a first look at the results. First, we prepare the raw output. 
-
-```{r, eval = FALSE}
-#| label: WTCCC1ResultsPrep
-#| filename: "R"
-wtccc1_assoc <- data.table::fread(paste0(COURSE_loc, "/wtccc1/wtccc1_qc_log_covar_pca.assoc.logistic"))
-
-dim(wtccc1_assoc)
-
-wtccc1_assoc[1:9, 1:9]
-wtccc1_assoc_sub <- subset(wtccc1_assoc, TEST == "ADD")
-wtccc1_assoc_sub$TEST <- NULL
-
-temp <- subset(wtccc1_FRQ, select = c("SNP", "A2", "MAF", "NCHROBS"))
-
-wtccc1_assoc_subfrq <- merge(wtccc1_assoc_sub, temp, by = "SNP")
-
-temp <- subset(wtccc1_LMISS, select = c("SNP", "callrate"))
-
-wtccc1_assoc_subfrqlmiss <- merge(wtccc1_assoc_subfrq, temp, by = "SNP")
-head(wtccc1_assoc_subfrqlmiss)
-# Remember:
-# - that z = beta/se
-# - beta = log(OR), because log is the natural log in r
-
-wtccc1_assoc_subfrqlmiss$BETA = log(wtccc1_assoc_subfrqlmiss$OR)
-wtccc1_assoc_subfrqlmiss$SE = wtccc1_assoc_subfrqlmiss$BETA/wtccc1_assoc_subfrqlmiss$STAT
-
-
-wtccc1_assoc_subfrqlmiss_tib <- dplyr::as_tibble(wtccc1_assoc_subfrqlmiss)
-
-col_order <- c("SNP", "CHR", "BP",
-               "A1", "A2", "MAF", "callrate", "NMISS", "NCHROBS",
-               "BETA", "SE", "OR", "STAT", "P")
-wtccc1_assoc_compl <- wtccc1_assoc_subfrqlmiss_tib[, col_order]
-
-dim(wtccc1_assoc_compl)
-
-head(wtccc1_assoc_compl)
-
-wtccc1_assoc_complsub <- subset(wtccc1_assoc_compl, select = c("SNP", "CHR", "BP", "P"))
-```
-
-You could visualize these results with the code below. 
-
-```{r, eval = FALSE}
-#| label: WTCCC1ResultsManhattan
-#| filename: "R"
-library("CMplot")
-
-CMplot(wtccc1_assoc_complsub,
-       plot.type = "b", LOG10 = TRUE, ylim = NULL,
-       threshold = c(1e-6,1e-4), threshold.lty = c(1,2), threshold.lwd = c(1,1), threshold.col = c("black", "grey"),
-       amplify = TRUE,
-       bin.size = 1e6, chr.den.col = c("darkgreen", "yellow", "red"),
-       signal.col = c("red", "green"), signal.cex = c(1,1), signal.pch = c(19,19),
-       file = "jpg", memo = "", dpi = 300, file.output = FALSE, verbose = TRUE)
-```
-
-This would lead to the following graphs. 
-```{r, fig.align = 'center', fig.show = TRUE, echo = FALSE, eval = TRUE, warning = FALSE, message = FALSE}
-#| label: fig-show-wtccc1-graphs-density
-#| fig-cap: "SNP density of the association results."
-knitr::include_graphics(rep("img/gwas_wtccc/WTCCC1ResultsManhattan-density.png"))
-```
-
-```{r, fig.align = 'center', fig.show = TRUE, echo = FALSE, eval = TRUE, warning = FALSE, message = FALSE}
-#| label: fig-show-wtccc1-graphs-qq
-#| fig-cap: "A QQ plot including a 95% confidence interval (blue area) and genome-wide significant hits (red)."
-knitr::include_graphics(rep("img/gwas_wtccc/WTCCC1ResultsManhattan-qq.png"))
-```
-
-```{r, fig.align = 'center', fig.show = TRUE, echo = FALSE, eval = TRUE, warning = FALSE, message = FALSE}
-#| label: fig-show-wtccc1-graphs-manhattan
-#| fig-cap: "A regular manhattan plot. Colored by chromosome, suggestive hits are green, genome-wide hits are red. The bottom graph shows the per-chromosome SNP density."
-knitr::include_graphics(rep("img/gwas_wtccc/WTCCC1ResultsManhattan-manhattan.png"))
-```
-
-```{r, fig.align = 'center', fig.show = TRUE, echo = FALSE, eval = TRUE, warning = FALSE, message = FALSE}
-#| label: fig-show-wtccc1-graphs-circular
-#| fig-cap: "A circular manhattan."
-knitr::include_graphics(rep("img/gwas_wtccc/WTCCC1ResultsManhattan-circular.png"))
-```
-
-## Replication! 
-
-You reached an important milestone. 
-
-**You recreated the work by the whole WTCCC1-team that took them years in just one afternoon!** 
-
-Wow. Take a pause. And realize what you've done. 
-
-Back then there wasn't much on analyses _after_ a GWAS, nowadays there are many post-GWAS analyses methods. We will cover them in the next @sec-post-gwas.
+Now you're ready for the actual GWAS on coronary artery disease that led to [this seminal publication](https://doi.org/10.1038/nature05911){target="_blank"}. On to @sec-wtccc1-assoc.
 

@@ -4,12 +4,14 @@ _A Practical Primer in Human Complex Genetics_ is a hands-on guide to doing a ge
 
 **Read the book:** [swvanderlaan.github.io/A_Practical_Primer_in_Human_Complex_Genetics](https://swvanderlaan.github.io/A_Practical_Primer_in_Human_Complex_Genetics/). A PDF and EPUB edition are planned.
 
-## Editions
+## How the book is organised
 
-- **CoCalc edition**: for the course, with all software and data ready in [CoCalc](https://cocalc.com).
-- **Standalone edition**: for your own laptop or server, including installation instructions.
+- **Getting started**: background reading, installing the programs, and creating your own genome-wide dataset from the public 1000 Genomes data.
+- **GWAS basics**: quality control, association testing, visualisation and regional plots.
+- **Post-GWAS**: FUMA, PheWAS and Mendelian randomisation.
+- **Course companion**: for participants of the Utrecht course only: CoCalc, the schedule, and the WTCCC1 practical.
 
-Both editions are built from the same chapters.
+Real genetic data cannot be shared, so you create your own: `scripts/simulate_dummy_gwas.py` turns 1000 Genomes phase 3 into a realistic case-control and quantitative-trait dataset (see the chapter *Create your dataset*).
 
 ## In this repository
 

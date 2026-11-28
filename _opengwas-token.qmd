@@ -42,11 +42,9 @@ ieugwasr::user()                         # should show your OpenGWAS user detail
 Treat your token like a password. Never put it in a notebook, script or report that you hand in or share, and never paste it in a chat or forum. `.Renviron` is the right place for it, because it stays in your own home directory. If you think someone else has seen your token, generate a new one on the OpenGWAS website; the old one then stops working.
 :::
 
-::: {.content-visible when-profile="cocalc"}
 ::: {.callout-note}
 ## On CoCalc
 Every student needs their own token, in their own CoCalc project: do not share tokens between projects or with other students. `usethis::edit_r_environ()` works in CoCalc too; run it in an `R` notebook and the file opens in a new tab.
-:::
 :::
 
 

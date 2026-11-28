@@ -1,0 +1,93 @@
+# Create your dataset {#sec-create-dataset}
+
+![](img/headers/woman_working_on_code.png){.chapter-banner fig-alt="Create your dataset"}
+
+Real genetic data cannot simply be shared: it belongs to the people who donated it. So in this primer you create your own data. You start from the public [1000 Genomes Project](https://www.internationalgenome.org){target="_blank"} (phase 3, 2,504 people, genome build GRCh37) and turn it into two genome-wide datasets of 2,000 'people' each:
+
+- **`dummy_cad`**: a case-control study of coronary artery disease (CAD) with 500 cases and 1,500 controls;
+- **`dummy_ldl`**: a study of a quantitative trait, LDL cholesterol (in mmol/L).
+
+Every simulated person is a mosaic of pieces of the genomes of real European 1000 Genomes participants, so the patterns of linkage disequilibrium (LD) are realistic. A number of true genetic effects are hidden in each dataset, together with the kind of problems that real data have and that you will learn to find and remove in the next chapters. Because we all use the same 'seed' for the random number generator, your datasets are exactly the same as the ones used in this book.
+
+::: {.callout-note}
+## Following the course on CoCalc?
+Then you can skip this chapter: both datasets and the 1000 Genomes reference are already in `~/primer/data` (see @sec-course-cocalc).
+:::
+
+You need about 25 GB of free disk space during the preparation (about 10 GB afterwards), `PLINK 2` (@sec-working-environment) and `Python 3` with the package `numpy`. Count on roughly an hour, most of which is downloading and waiting.
+
+## Download 1000 Genomes phase 3
+
+We use the files that the `PLINK 2` authors prepared ([PLINK 2 resources](https://www.cog-genomics.org/plink/2.0/resources){target="_blank"}). Make a folder for them and download the genotypes (`.pgen`), the variant information (`.pvar`) and the sample information (`.psam`):
+
+```{.bash filename="Terminal"}
+mkdir -p ~/primer/data/ref_1kg_phase3
+cd ~/primer/data/ref_1kg_phase3
+curl -L -o all_phase3.pgen.zst "https://www.dropbox.com/s/y6ytfoybz48dc0u/all_phase3.pgen.zst?dl=1"
+curl -L -o all_phase3.pvar.zst "https://www.dropbox.com/s/c95n8quqwqww4s0/all_phase3_noannot.pvar.zst?dl=1"
+curl -L -o all_phase3.psam "https://www.dropbox.com/scl/fi/haqvrumpuzfutklstazwk/phase3_corrected.psam?rlkey=0yyifzj2fb863ddbmsv4jkeq6&dl=1"
+```
+
+## Convert to PLINK binary format
+
+The genotype file is compressed; unpack it, and convert everything to the PLINK binary format (`.bed`, `.bim`, `.fam`) that we use throughout this primer. We keep only common, biallelic SNPs (A, C, G, T), and remove duplicated variants:
+
+```{.bash filename="Terminal"}
+plink2 --zst-decompress all_phase3.pgen.zst all_phase3.pgen
+plink2 --pfile all_phase3 vzs \
+  --snps-only just-acgt --max-alleles 2 --rm-dup exclude-all \
+  --maf 0.005 \
+  --make-bed --out 1kg_phase3
+rm all_phase3.pgen.zst          # no longer needed
+```
+
+> Question: How many people and how many variants are in `1kg_phase3`? Where can you find that in the output?
+
+The same reference is used again in @sec-gwas-basics-sample-qc, to compare the ancestry of 'your' participants with the 1000 Genomes populations.
+
+## Simulate the two datasets
+
+Download the script that creates the data, and install `numpy` if you do not have it:
+
+```{.bash filename="Terminal"}
+mkdir -p ~/primer/scripts
+curl -L -o ~/primer/scripts/simulate_dummy_gwas.py \
+  https://raw.githubusercontent.com/swvanderlaan/A_Practical_Primer_in_Human_Complex_Genetics/master/scripts/simulate_dummy_gwas.py
+python3 -m pip install --user numpy
+python3 ~/primer/scripts/simulate_dummy_gwas.py --help
+```
+
+Now create the case-control dataset and the quantitative dataset. Use exactly these settings, in particular `--seed 2026`, so that your results match the book:
+
+```{.bash filename="Terminal"}
+cd ~/primer
+python3 scripts/simulate_dummy_gwas.py \
+  --input data/ref_1kg_phase3/1kg_phase3 --pheno data/ref_1kg_phase3/all_phase3.psam \
+  --trait binary --output data/gwas_cad/dummy_cad --seed 2026
+
+python3 scripts/simulate_dummy_gwas.py \
+  --input data/ref_1kg_phase3/1kg_phase3 --pheno data/ref_1kg_phase3/all_phase3.psam \
+  --trait quantitative --output data/gwas_ldl/dummy_ldl --seed 2026
+```
+
+Each run takes about 5 to 10 minutes. The script tells you what it is doing; a copy of these messages is saved in a log file next to the data.
+
+## What did you get?
+
+```{.bash filename="Terminal"}
+ls -lh data/gwas_cad data/gwas_ldl
+```
+
+For each dataset you now have:
+
+- `.bed`, `.bim`, `.fam`: the genotypes, the variants and the people (with their phenotype: 1 = control and 2 = case for CAD, or the LDL cholesterol level);
+- `.covar`: age and sex of each person;
+- `.log`: what the script did;
+- `.truth.txt`: the answer key, with the true genetic effects and every problem that was hidden in the data.
+
+::: {.callout-warning}
+## Don't peek!
+Leave `.truth.txt` closed until you have finished the GWAS chapters. Finding out what is in there is exactly what this primer is about; at the end you can check how well you did.
+:::
+
+On to the basics of a GWAS in @sec-gwas-basics.

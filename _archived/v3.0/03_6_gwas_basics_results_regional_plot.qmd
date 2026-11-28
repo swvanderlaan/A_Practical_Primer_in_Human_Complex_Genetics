@@ -1,4 +1,4 @@
-# Regional association plots {#sec-regional-plot-cocalc}
+# Regional association plots {#sec-regional-plot}
 
 ![](img/headers/banner_man_standing_dna.png){.chapter-banner fig-alt="Statistical finemapping"}
 <!-- ![](img/headers/banner_man_standing_dna.png){width=100%} -->
@@ -21,23 +21,22 @@ if(!knitr:::is_html_output())
 ```{r, message = FALSE, warning = FALSE, echo = FALSE, eval = TRUE, include = FALSE}
 #| label: getting_started
 # general setting to apply to all chunks - can be overrode per chunk.
-opts_chunk$set(echo = TRUE, 
+opts_chunk$set(echo = FALSE, 
                warning = FALSE, 
                message = FALSE, 
                out.width = "85%", 
                fig.align = "center", 
                tidy = FALSE)
 ```
-Now that you have created a cleaned GWAS result, and created a diagnostic QQ plot and a traditional Manhattan, we should want to inspect the top hits a bit more closer. To do this, we needneed to find the independent hits by _clumping_ the results. We will just use the defaults, but please take a note of all the options here [https://www.cog-genomics.org/plink/1.9/postproc#clump](https://www.cog-genomics.org/plink/1.9/postproc#clump){target="_blank"}.
+First we need to find the independent hits by _clumping_ the results. We will just use the defaults, but please take a note of all the options here [https://www.cog-genomics.org/plink/1.9/postproc#clump](https://www.cog-genomics.org/plink/1.9/postproc#clump){target="_blank"}
 
 ```{.bash filename="Terminal"}
-plink --bfile ~/data/shared/gwas/gwa --clump dummy_project/gwas_results/data.assoc.logistic --clump-p1 5e-8 --clump-p2 0.05 --clump-kb 500 --clump-r2 0.05 --clump-verbose --out dummy_project/gwas_results/data.assoc.logistic
+plink --bfile ~/data/shared/gwas/gwa --clump dummy_project/data.assoc.logistic --clump-p1 5e-8 --clump-p2 0.05 --clump-kb 500 --clump-r2 0.05 --clump-verbose --out dummy_project/data.assoc.logistic
 ```
-
 Now you will have a list of all the _independent_ SNPs, _i.e._ the genetic loci, that are associated to the trait.
 
 ```{.bash filename="Terminal"}
-cat dummy_project/gwas_results/data.assoc.logistic.clumped
+cat dummy_project/data.assoc.logistic.clumped
 ```
 
 ```{bash, eval = TRUE, echo = FALSE}
@@ -55,9 +54,9 @@ Now you are ready to visualize regions of interest using a package like [LocusZo
 First, let's get what we need (`SNP` and `P`) and gzip the results.
 
 ```{.bash filename="Terminal"}
-printf "SNP\tP\n" > dummy_project/gwas_results/data.assoc.logistic.locuszoom
-cat dummy_project/gwas_results/data.assoc.logistic | awk 'BEGIN { OFS = "\t" } $5=="ADD" { print $2, $9 }' >> dummy_project/gwas_results/data.assoc.logistic.locuszoom
-gzip -f -v dummy_project/gwas_results/data.assoc.logistic.locuszoom
+printf "SNP\tP\n" > dummy_project/data.assoc.logistic.locuszoom
+cat dummy_project/data.assoc.logistic | awk 'BEGIN { OFS = "\t" } $5=="ADD" { print $2, $9 }' >> dummy_project/data.assoc.logistic.locuszoom
+gzip -f -v dummy_project/data.assoc.logistic.locuszoom
 ```
 
 You can to upload this `data.assoc.logistic.locuszoom.gz` Try to visualize each locus using the information above and by following the instructions. Choose HapMap 2, hg18, CEU as the LD-reference.
@@ -78,7 +77,7 @@ Using **RACER** is also a step-up to **colocalization** about which you read a b
 
 Right, so from the above we identified three independent hits: rs6802898, rs7901695, rs8050136. Let's put them in a dataset with their chromosome and basepair position and create a list.
 
-```{r, eval = TRUE}
+```{r}
 #| label: create-variant-list
 #| filename: "R"
 rsID <- c("rs6802898", "rs7901695", "rs8050136")
@@ -90,14 +89,14 @@ variant_list <- data.frame(rsID, CHR, BP)
 ```
 
 
-```{r, eval = TRUE}
+```{r}
 #| label: show-variant-list
 #| filename: "R"
 variant_list
 ```
 
 
-```{r, eval = TRUE}
+```{r}
 #| label: show-variants-of-interest
 #| filename: "R"
 variants_of_interest <- c(variant_list$rsID)
@@ -175,9 +174,9 @@ for(VARIANT in variants_of_interest){
   
   print(p1)
   cat(paste0("Saving image for ", VARIANT,".\n"))
-  ggplot2::ggsave(filename = paste0("dummy_project/gwas_results/", tempVARIANTnr, ".",VARIANT,".regional_assoc.png"), plot = p1, width = 9, height = 6, units = "in")
-  # ggplot2::ggsave(filename = paste0("dummy_project/gwas_results/", tempVARIANTnr, ".",VARIANT,".regional_assoc.pdf"), plot = p1)
-  # ggplot2::ggsave(filename = paste0("dummy_project/gwas_results/", tempVARIANTnr, ".",VARIANT,".regional_assoc.eps"), plot = p1)
+  ggplot2::ggsave(filename = paste0("dummy_project/", tempVARIANTnr, ".",VARIANT,".regional_assoc.png"), plot = p1, width = 9, height = 6, units = "in")
+  # ggplot2::ggsave(filename = paste0(COURSE_loc, "/dummy_project/", tempVARIANTnr, ".",VARIANT,".regional_assoc.pdf"), plot = p1)
+  # ggplot2::ggsave(filename = paste0(COURSE_loc, "/dummy_project/", tempVARIANTnr, ".",VARIANT,".regional_assoc.eps"), plot = p1)
   
   rm(temp, p1,
      temp_f, temp_f_ld,

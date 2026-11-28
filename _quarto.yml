@@ -1,18 +1,14 @@
 # A Practical Primer in Human Complex Genetics -- Quarto book configuration
-# Build:   quarto render --profile cocalc       (default; CoCalc course version)
-#          quarto render --profile standalone   (own laptop/server version)
-# Preview: quarto preview --profile cocalc
+# Build:   quarto render
+# Preview: quarto preview
 project:
   type: book
   output-dir: _book
   resources:
     - apple-touch-icon.png   # Safari/iOS look for this file at the site root
 
-profile:
-  default: cocalc
-  group: [cocalc, standalone]
-
 book:
+  title: "A Practical Primer in Human Complex Genetics"
   subtitle: "with a use-case in cardiovascular disease"
   author:
     - name: "Sander W. van der Laan"
@@ -24,12 +20,51 @@ book:
   favicon: img/cover/iconified/favicon.ico
   site-url: https://swvanderlaan.github.io/A_Practical_Primer_in_Human_Complex_Genetics/
   repo-url: https://github.com/swvanderlaan/A_Practical_Primer_in_Human_Complex_Genetics
-  repo-branch: quarto
+  repo-branch: master
   repo-actions: [issue, source]
   page-navigation: true
   search: true
+  chapters:
+    - index.qmd
+    - part: "Getting started"
+      chapters:
+        - 02_1_somebackgroundreading.qmd
+        - 02_2_gettingstarted.qmd
+        - 02_3_gettingstarted_programs.qmd
+        - 02_4_working_environment.qmd
+        - 02_5_create_dataset.qmd
+    - part: "GWAS basics"
+      chapters:
+        - 03_1_gwas_basics.qmd
+        - 03_2_gwas_basics_sample_qc.qmd
+        - 03_3_gwas_basics_snp_qc.qmd
+        - 03_4_gwas_basics_association_testing.qmd
+        - 03_5_gwas_basics_results_visualization.qmd
+        - 03_6_gwas_basics_results_regional_plot.qmd
+    - part: "Post-GWAS"
+      chapters:
+        - 05_1_post_gwas.qmd
+        - 05_4_fuma.qmd
+        - 05_5_phewas.qmd
+        - 05_6_mendelian_randomization_mr_base.qmd
+        - 05_7_mendelian_randomization_twosamplemr.qmd
+    - 07_epilogue.qmd
+    - part: "Course companion"
+      chapters:
+        - 06_0_course_about.qmd
+        - 06_1_course_cocalc.qmd
+        - 06_2_course_schedule.qmd
+        - 04_1_wtccc1_intro.qmd
+        - 04_2_wtccc1.qmd
+        - 04_3_wtccc1_assoc.qmd
+    - references.qmd
+  appendices:
+    - 08_1_add_chapter_eigensoft.qmd
+    - 09_Answers_to_questions.qmd
+    - 11_licenses.qmd
+    - 12_colophon.qmd
   page-footer:
-    left: "&copy; 1979-2026. [Sander W. van der Laan](https://vanderlaanand.science). Version 3.0.0"
+    left: "&copy; 1979-2026. [Sander W. van der Laan](https://vanderlaanand.science). Version 3.1.0"
     right: "Built with [Quarto](https://quarto.org)"
 
 bibliography:

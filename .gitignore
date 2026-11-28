@@ -88,3 +88,4 @@ render*.log
 # Local leftovers of test runs
 /dummy_project/
 /_book_standalone/
+/Claude outputs/

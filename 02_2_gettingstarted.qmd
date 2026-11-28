@@ -40,5 +40,5 @@ This is not some elevator pitch to buy MacBook - in all other cases you'll proba
 
 > For this practical every command is intended for Linux/macOS, in other words Unix-systems.
 
-Next, I'll briefly provide some background on the various programs that are commonly used [@sec-getting-started-programs-cocalc]{.content-visible when-profile="cocalc"}[@sec-getting-started-programs]{.content-visible when-profile="standalone"}.
+Next, I'll briefly provide some background on the various programs that are commonly used @sec-getting-started-programs.
 

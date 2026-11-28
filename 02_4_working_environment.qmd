@@ -1,4 +1,4 @@
-# Getting started - Standalone {#sec-getting-started-standalone}
+# Your working environment {#sec-working-environment}
 
 ![](img/headers/women_behind_macbook.png){.chapter-banner fig-alt="Getting started"}
 <!-- ![](img/headers/women_behind_macbook.png){width=100%} -->
@@ -45,21 +45,11 @@ I chose the latter.
 
 
 
-So, you plan to use this book as 'Standalone' on a macOS environment. This means you'll need to install a few things first.
+This chapter sets up your own computer (macOS or Linux). Following the course? Then everything is installed for you on CoCalc: go to @sec-course-cocalc instead, and come back for the tokens at the end of this chapter.
 
-## The data you need
+## Your working folder
 
-You'll need to start by downloading the data you need for this practical to your Desktop. 
-
-Here's the link to the data. 
-
-[Link to Google Drive with data](https://drive.google.com/drive/folders/1iDLB1y534DfgEZNPCYBrIj5X7g_XlBba?usp=share_link){target="_blank"}
-
-Make sure you put the data in the `~/Desktop/practical/` folder.
-
-The data are pretty large (approx. 15Gb), so this will take a minute or two depending on your internet connection. Time to stretch your legs or grab a coffee (data scientists don't drink tea). 
-
-> Note: the WTCCC1 data are not available for public download, as you need permission to use them. However, we do provide the instructions under the assumption your WTCCC1 data will be on genome build 37 and imputed against 1000G phase 3.
+Everything in this primer happens in one working folder: `~/primer` (a folder `primer` in your home folder). Its `data` folder holds the data you work with. You will not download that data: you create it yourself, from public 1000 Genomes data, in @sec-create-dataset. We set up the folder there.
 
 ## Terminal 
 
@@ -99,10 +89,10 @@ cd XXX
 ```
 
 
-Let's navigate to the folder you just downloaded.
+Let's navigate to your working folder (create it first with `mkdir -p ~/primer` if it doesn't exist yet).
 
 ```{.bash filename="Terminal"}
-cd ~/Desktop/practical
+cd ~/primer
 ```
 
 
@@ -181,11 +171,7 @@ First, we'll get `PLINK`. Navigate to the **PLINK v1.9** website, which can be f
 
 > Note: Apple produced Intel-based computers for a few years back, and most programs, packages, libraries and whatnot are designed for that. So, I highly recommend using software designed for that and activating Rosetta2 in your Terminal. Don't know how to do that? Following [these instructions](https://support.apple.com/en-us/102527){target="_blank"}.
 
-Unzip the folder and put `plink` in the practical folder. 
-
-```{.bash filename="Terminal"}
-mv -v ~/Downloads/plink_mac_20231211/plink ~/Desktop/practical/plink 
-```
+The easiest way is with Homebrew: `brew install plink1` (PLINK 1.9, command `plink`) and `brew install plink2` (command `plink2`). Check with `plink --version`.
 
 ### Installing R and RStudio
 
@@ -297,5 +283,5 @@ Are you ready? Did you bring coffee and a good dose of energy? Let's start!
 
 Oh, one more thing: you can save your notebook, the one you just created, to keep all the `R` codes you are applying in the next chapters and add descriptions and notes. If you save this notebook you'll notice that a `html`-file is created. This file is a legible webbrowser-friendly version of your work and contains the codes and the output (code messages, tables, and figures). And the nice thing is, that you can easily share it with others over email. 
 
-Ok. 'Nough said, let's move on to cover some basics in @sec-gwas-basics.
+Ok. 'Nough said. Next, you create your own dataset in @sec-create-dataset.
 

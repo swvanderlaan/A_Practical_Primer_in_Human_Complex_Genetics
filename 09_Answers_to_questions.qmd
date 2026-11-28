@@ -44,7 +44,6 @@ For instance 'genotyping platform', or 'hospital of inclusion', if you think thi
 
 > Question: Load the data using R. [Hint: use and adapt the examples from the previous chapters.]
 
-The paths below are those of the CoCalc edition (`dummy_project/gwas_results/`); in the Standalone edition the files are in `dummy_project/`.
 
 ```{.r filename="R"}
 library("data.table")

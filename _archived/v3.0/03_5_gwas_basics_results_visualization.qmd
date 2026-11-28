@@ -19,7 +19,7 @@ if(!knitr:::is_html_output())
 ```{r, message = FALSE, warning = FALSE, echo = FALSE, eval = TRUE, include = FALSE}
 #| label: getting_started
 # general setting to apply to all chunks - can be overrode per chunk.
-opts_chunk$set(echo = TRUE, 
+opts_chunk$set(echo = FALSE, 
                warning = FALSE, 
                message = FALSE, 
                out.width = "85%", 
@@ -37,11 +37,11 @@ First, we will add the standard error, call rate, A2, and allele frequencies.
 #| label: prep-qq
 #| filename: "R"
 library("data.table")
-gwas_FRQ <- data.table::fread("dummy_project/gwas_results/gwa.frq")
+gwas_FRQ <- data.table::fread("dummy_project/gwa.frq")
 
-gwas_LMISS <- data.table::fread("dummy_project/gwas_results/gwa.lmiss")
+gwas_LMISS <- data.table::fread("dummy_project/gwa.lmiss")
 
-gwas_assoc <- data.table::fread("dummy_project/gwas_results/data.assoc.logistic")
+gwas_assoc <- data.table::fread("dummy_project/data.assoc.logistic")
 
 gwas_LMISS$callrate <- 1 - gwas_LMISS$F_MISS
 
@@ -75,7 +75,7 @@ dim(gwas_assoc_compl)
 
 head(gwas_assoc_compl)
 
-data.table::fwrite(gwas_assoc_compl, "dummy_project/gwas_results/gwas_assoc_compl.txt",
+data.table::fwrite(gwas_assoc_compl, "dummy_project/gwas_assoc_compl.txt",
                    sep = "\t", quote = FALSE, row.names = FALSE)
 ```
 
@@ -133,7 +133,7 @@ df <- as.data.frame(table(gwas_assoc_compl$CHR))
 names(df)[names(df) == "Var1"] <- "Chr"
 ```
 
-```{r, eval = TRUE, echo = FALSE, message = FALSE, warning = FALSE}
+```{r, eval = TRUE, echo = FALSE}
 #| label: tbl-listsnpsperchr
 #| tbl-cap: "Number of SNPs per chromosome."
 library("flextable")
@@ -179,7 +179,7 @@ library("qqman")
 gwas_threshold = -log10(5e-8)
 
 # you could save the image, or just display it
-# png("dummy_project/gwas_results/gwas-qq.png")
+# png("dummy_project/gwas-qq.png")
 qqman::qq(gwas_assoc_compl$P, main = "QQ plot of GWAS",
           xlim = c(0, 7),
           ylim = c(0, 12),
@@ -188,9 +188,10 @@ abline(h = gwas_threshold,
        col = uithof_color[25], lty = "dashed")
 ```
 
-```{r, fig.align = 'center', fig.show = TRUE, eval = TRUE, echo = FALSE, message = FALSE, warning = FALSE}
+```{r, fig.align = 'center', fig.show = TRUE, eval = TRUE}
 #| label: fig-show-qq
 #| fig-cap: "A QQ plot."
+#| echo: false
 knitr::include_graphics(rep("img/gwas_dummy/show-qq.png"))
 ```
 
@@ -209,9 +210,10 @@ qqman::manhattan(gwas_assoc_compl, main = "Manhattan Plot",
                  col = c(uithof_color[16], uithof_color[24]))
 ```
 
-```{r, fig.align = 'center', fig.show = TRUE, eval = TRUE, echo = FALSE, message = FALSE, warning = FALSE}
+```{r, fig.align = 'center', fig.show = TRUE, eval = TRUE}
 #| label: fig-showmanhattan
 #| fig-cap: "A manhattan plot."
+#| echo: false
 knitr::include_graphics(rep("img/gwas_dummy/show-manhattan.png"))
 ```
 
@@ -244,27 +246,31 @@ CMplot(gwas_assoc_complsub,
 > Question: What do the grey spots on the density plot indicate?
 
 This would lead to the following graphs. 
-```{r, fig.align = 'center', fig.show = TRUE, eval = TRUE, echo = FALSE, message = FALSE, warning = FALSE}
+```{r, fig.align = 'center', fig.show = TRUE, eval = TRUE}
 #| label: fig-showcmplotalldensity
 #| fig-cap: "SNP density of the association results."
+#| echo: false
 knitr::include_graphics(rep("img/gwas_dummy/show-cmplot-all-density.png"))
 ```
 
-```{r, fig.align = 'center', fig.show = TRUE, eval = TRUE, echo = FALSE, message = FALSE, warning = FALSE}
+```{r, fig.align = 'center', fig.show = TRUE, eval = TRUE}
 #| label: fig-showcmplotallqq
 #| fig-cap: "A QQ plot including a 95% confidence interval (blue area) and genome-wide significant hits (red)."
+#| echo: false
 knitr::include_graphics(rep("img/gwas_dummy/show-cmplot-all-qq.png"))
 ```
 
-```{r, fig.align = 'center', fig.show = TRUE, eval = TRUE, echo = FALSE, message = FALSE, warning = FALSE}
+```{r, fig.align = 'center', fig.show = TRUE, eval = TRUE}
 #| label: fig-showcmplotallmanhattan
 #| fig-cap: "A regular manhattan plot. Colored by chromosome, suggestive hits are green, genome-wide hits are red. The bottom graph shows the per-chromosome SNP density."
+#| echo: false
 knitr::include_graphics(rep("img/gwas_dummy/show-cmplot-all-manhattan.png"))
 ```
 
-```{r, fig.align = 'center', fig.show = TRUE, eval = TRUE, echo = FALSE, message = FALSE, warning = FALSE}
+```{r, fig.align = 'center', fig.show = TRUE, eval = TRUE}
 #| label: fig-show-cmplot-all-circular
 #| fig-cap: "A circular manhattan."
+#| echo: false
 knitr::include_graphics(rep("img/gwas_dummy/show-cmplot-all-circular.png"))
 ```
 
@@ -343,9 +349,15 @@ Again, this is an example with dummy data - you can try to do it for our GWAS, b
 You will encounter the above types of visualizations in any high-quality GWAS paper, because each is so critically informative. Usually, analysts of large-scale meta-analyses of GWAS will also stratify the QQ-plots based on the imputation quality (if your GWAS was imputed), call rate, and allele frequency (although that is rarely shared in publications, not even in supplemental material).
 
 
-## Getting up close
+## Stop playing around
 
-Now that you created a Manhattan and diagnostic QQ plot, it would be nice to see the loci we found a bit more up and close. 
+Alright. It's time to stop playing around and do a quick recap of what you've learned.
 
-In the next @sec-regional-plot-cocalc we will show you how to create regional plots. 
+1. You learned how to convert datasets.
+2. You learned how to execute sample QC and create diagnostic graphics
+3. You learned how to do the same for SNP QC
+4. You learned how to execute an association study given a dataset, covariates, and different assumptions regarding the genetic model.
+5. You learned how to visualize results and played around with different visuals. 
+
+You should be ready for the real stuff. And if not, the next chapter will help you get ready: @sec-wtccc1-intro.
 

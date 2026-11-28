@@ -1,0 +1,11 @@
+# About the course {#sec-course-about}
+
+This primer was originally written for the **Genetic Epidemiology** course of the [Master Epidemiology](https://epidemiology-education.nl){target="_blank"} of Utrecht University. This part of the book is for the participants of that course. Everyone else can skip it: the rest of the book works on its own.
+
+What is different when you follow the course:
+
+- **Your working environment.** You work on [CoCalc](https://cocalc.com){target="_blank"}, where all programs are installed and all data is ready for you. You do not have to install anything or create the datasets yourself; @sec-course-cocalc explains how to set up your working folder.
+- **The schedule.** The course follows a fixed schedule with deadlines; see @sec-course-schedule.
+- **A real dataset.** In the course you also analyse real data from the Wellcome Trust Case-Control Consortium (WTCCC1) on coronary artery disease (@sec-wtccc1-intro). These data are only available to course participants, with permission of the data owners, and may not be copied or shared.
+
+The questions and assignments in the chapters are the same for everyone; the answers are in the appendix.

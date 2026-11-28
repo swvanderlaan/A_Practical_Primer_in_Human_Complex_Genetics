@@ -1,0 +1,18 @@
+# Schedule and deadlines {#sec-course-schedule}
+
+The schedule below is for the current edition of the course. Dates and times are announced by the course coordinators; the most recent version is always on the course page.
+
+| Week | Day | Topic | Chapters | Deadline |
+|------|-----|-------|----------|----------|
+| 1 | | Introduction; setting up CoCalc | @sec-getting-started, @sec-course-cocalc | |
+| 1 | | GWAS basics: data and sample QC | @sec-gwas-basics, @sec-gwas-basics-sample-qc | |
+| 2 | | SNP QC and association testing | @sec-gwas-basics-snp-qc, @sec-gwas-testing | |
+| 2 | | Visualisation and regional plots | @sec-gwas-visuals, @sec-regional-plot | |
+| 3 | | WTCCC1: QC and GWAS of CAD | @sec-wtccc1-intro, @sec-wtccc1-qc, @sec-wtccc1-assoc | |
+| 3 | | Post-GWAS: FUMA, PheWAS, Mendelian randomisation | @sec-post-gwas | |
+| 4 | | Wrap-up and hand-in | | |
+
+::: {.callout-note}
+## To fill in
+Fill in the days, times and deadlines for this year's course, and adjust the order if needed.
+:::

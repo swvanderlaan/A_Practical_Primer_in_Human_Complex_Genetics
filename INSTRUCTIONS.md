@@ -4,31 +4,23 @@ Notes for building, testing and publishing the book. For a first set-up and a fu
 
 ## Building the book
 
-From version 3.0.0 the book is built with [Quarto](https://quarto.org/docs/books/) instead of `bookdown`. The `quarto` branch holds this version; `master` still holds the `bookdown` version that is currently online.
-
-There are two editions, built from the same chapters with Quarto _profiles_:
-
-| Profile      | Edition                                   | Chapters listed in        |
-|--------------|-------------------------------------------|---------------------------|
-| `cocalc`     | CoCalc course version (default)           | `_quarto-cocalc.yml`      |
-| `standalone` | Own laptop or server                      | `_quarto-standalone.yml`  |
+The book is built with [Quarto](https://quarto.org/docs/books/). From version 3.1.0 there is a single edition; all chapters are listed in `_quarto.yml`. The course material (CoCalc, schedule, WTCCC1) is in the part *Course companion*; the 3.0 CoCalc/Standalone chapter pairs are kept in `_archived/v3.0/`.
 
 ```bash
 # preview while writing (re-renders on save)
-quarto preview --profile cocalc
+quarto preview
 
 # full build into _book/
-quarto render --profile cocalc
-quarto render --profile standalone
+quarto render
 ```
 
 Requirements: [Quarto](https://quarto.org/docs/get-started/) (>= 1.5), `R` with the packages in `scripts/packages.R`, and the course data in `data/` (not in the repository).
 
-**Freezing.** Code results are cached in `_freeze/` (`execute: freeze: auto`). A chapter is only re-executed when its source changes. Commit `_freeze/` together with the chapter, so that the GitHub Action can build the book without `R` or the data. Note: a change in an included file (such as `_opengwas-token.qmd`, included in both Getting started chapters) does not trigger a re-run; delete that chapter's folder in `_freeze/` (e.g. `rm -rf _freeze/02_4_gettingstarted_cocalc`) and render again.
+**Freezing.** Code results are cached in `_freeze/` (`execute: freeze: auto`). A chapter is only re-executed when its source changes. Commit `_freeze/` together with the chapter, so that the GitHub Action can build the book without `R` or the data. Note: a change in an included file (such as `_opengwas-token.qmd`, included in both Getting started chapters) does not trigger a re-run; delete that chapter's folder in `_freeze/` (e.g. `rm -rf _freeze/02_4_working_environment`) and render again.
 
 **Code blocks.** Code to run in the Terminal is labelled _Terminal_, code to run in `R`/RStudio is labelled _R_, and program output is labelled _Output_.
 
-**Publishing.** `.github/workflows/quarto-book.yml` renders the CoCalc edition on every push to `quarto` or `master` (and uploads the HTML as a build artifact); only a push to `master` publishes it to the `gh-pages` branch, which GitHub Pages serves. Before pushing, render locally and commit `_freeze/`.
+**Publishing.** `.github/workflows/quarto-book.yml` renders the book on every push to `master`, `quarto` or `v3.1` (and uploads the HTML as a build artifact); only a push to `master` publishes it to the `gh-pages` branch, which GitHub Pages serves. Before pushing, render locally and commit `_freeze/`.
 
 ## Data
 

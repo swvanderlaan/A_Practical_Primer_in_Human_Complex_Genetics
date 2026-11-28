@@ -1,10 +1,19 @@
-# Per-SNP QC {#sec-gwas-basics-snp-qc-cocalc}
+# Per-SNP QC {#sec-gwas-basics-snp-qc}
 <!-- ![](img/gwas_dummy/gwas_snp_qc.png){width=70%} -->
 ```{r, message = FALSE, warning = FALSE, echo = FALSE, eval = TRUE, include = FALSE}
 #| label: load-functions-packages
-source("scripts/functions.R")
-source("scripts/colors.R")
-source("scripts/packages.R")
+# source("scripts/functions.R")
+# source("scripts/colors.R")
+# source("scripts/packages.R")
+
+library(rmarkdown)
+library(flextable)
+library(knitr)
+library(kableExtra)
+library(webshot)
+library(webshot2)
+library(formatR)
+library(tinytex)
 ```
 
 ```{r, include = FALSE}
@@ -19,7 +28,7 @@ if(!knitr:::is_html_output())
 ```{r, message = FALSE, warning = FALSE, echo = FALSE, eval = TRUE, include = FALSE}
 #| label: getting_started
 # general setting to apply to all chunks - can be overrode per chunk.
-opts_chunk$set(echo = TRUE, 
+opts_chunk$set(echo = FALSE, 
                warning = FALSE, 
                message = FALSE, 
                out.width = "85%", 
@@ -43,19 +52,14 @@ Let's visualize the results to identify a threshold for extreme genotype failure
 #| label: load-snp-callrate
 #| filename: "R"
 library("data.table")
-clean_LMISS <- data.table::fread("dummy_project/clean_inds_data.lmiss")
+
+COURSE_loc = "~/Desktop/practical" # getwd()
+
+clean_LMISS <- data.table::fread(paste0(COURSE_loc, "/dummy_project/clean_inds_data.lmiss"))
 
 clean_LMISS$callrate <- 1 - clean_LMISS$F_MISS
 ```
 
-```{r, eval = TRUE, echo = FALSE, include = FALSE}
-#| label: load-snp-callrate-book
-library("data.table")
-# to test the book locally
-clean_LMISS <- data.table::fread("data/dummy_project/clean_inds_data.lmiss")
-
-clean_LMISS$callrate <- 1 - clean_LMISS$F_MISS
-```
 
 ```{r, eval = FALSE, message = FALSE, warning = FALSE}
 #| label: plot-snp-callrate
@@ -70,13 +74,14 @@ clean_LMISS_plot <- ggpubr::gghistogram(clean_LMISS, x = "callrate",
   ggplot2::geom_vline(xintercept = 0.95, linetype = "dashed",
                       color = "#E55738", size = 1)
 
-ggplot2::ggsave("dummy_project/gwas-qc-snp-call-rate.png", plot = clean_LMISS_plot, width = 7, height = 5, units = "in")
+ggplot2::ggsave(paste0(COURSE_loc, "/dummy_project/gwas-qc-snp-call-rate.png"), plot = clean_LMISS_plot, width = 7, height = 5, units = "in")
 clean_LMISS_plot
 ```
 
-```{r, fig.align = 'center', fig.show = TRUE, eval = TRUE, echo = FALSE, message = FALSE, warning = FALSE}
+```{r, fig.align = 'center', fig.show = TRUE, eval = TRUE}
 #| label: fig-showsnpcallrate
 #| fig-cap: "Per SNP call rate."
+#| echo: false
 knitr::include_graphics("img/gwas_dummy/show-snp-callrate.png")
 ```
 
@@ -107,13 +112,7 @@ Let's also plot these data. You can view the result below, and try it yourself (
 ```{r, eval = FALSE}
 #| label: load-freq
 #| filename: "R"
-clean_FREQ <- data.table::fread("dummy_project/clean_inds_data.frq")
-```
-
-```{r, eval = TRUE, echo = FALSE, include = FALSE}
-#| label: load-freq-book
-# to test the book locally
-clean_FREQ <- data.table::fread("data/dummy_project/clean_inds_data.frq")
+clean_FREQ <- data.table::fread(paste0(COURSE_loc, "/dummy_project/clean_inds_data.frq"))
 ```
 
 ```{r, eval = FALSE, message = FALSE, warning = FALSE}
@@ -127,13 +126,14 @@ clean_FREQ_plot <- ggpubr::gghistogram(clean_FREQ, x = "MAF",
   ggplot2::geom_vline(xintercept = 0.05, linetype = "dashed",
                       color = "#E55738", size = 1)
 
-ggplot2::ggsave("dummy_project/gwas-qc-snp-freq.png", plot = clean_FREQ_plot, width = 7, height = 5, units = "in")
+ggplot2::ggsave(paste0(COURSE_loc, "/dummy_project/gwas-qc-snp-freq.png"), plot = clean_FREQ_plot, width = 7, height = 5, units = "in")
 clean_FREQ_plot
 ```
 
-```{r, fig.align = 'center', fig.show = TRUE, eval = TRUE, echo = FALSE, message = FALSE, warning = FALSE}
+```{r, fig.align = 'center', fig.show = TRUE, eval = TRUE}
 #| label: fig-showfreq
 #| fig-cap: "Minor allele frequency."
+#| echo: false
 knitr::include_graphics("img/gwas_dummy/show-freq.png")
 ```
 
@@ -172,15 +172,10 @@ Let's also plot these data. You can view the result below, and type over the cod
 ```{r, eval = FALSE}
 #| label: load-hwe
 #| filename: "R"
-clean_HWE <- data.table::fread("dummy_project/clean_inds_data.hwe")
+clean_HWE <- data.table::fread(paste0(COURSE_loc, "/dummy_project/clean_inds_data.hwe"))
 clean_HWE$logP <- -log10(clean_HWE$P)
 ```
 
-```{r, eval = FALSE, echo = FALSE, include = FALSE}
-#| label: load-hwe-book
-clean_HWE <- data.table::fread("data/dummy_project/clean_inds_data.hwe")
-clean_HWE$logP <- -log10(clean_HWE$P)
-```
 
 ```{r, eval = FALSE, message = FALSE, warning = FALSE}
 #| label: plot-hwe
@@ -198,13 +193,14 @@ clean_HWE_plot <- ggpubr::gghistogram(clean_HWE, x = "logP",
   ggplot2::geom_vline(xintercept = 5, linetype = "dashed",
                       color = "#E55738", size = 1)
 
-ggplot2::ggsave("dummy_project/gwas-qc-snp-hwe.png", plot = clean_HWE_plot, width = 7, height = 9, units = "in")
+ggplot2::ggsave(paste0(COURSE_loc, "/dummy_project/gwas-qc-snp-hwe.png"), plot = clean_HWE_plot, width = 7, height = 9, units = "in")
 clean_HWE_plot
 ```
 
-```{r, fig.align = 'center', fig.show = TRUE, eval = TRUE, echo = FALSE, message = FALSE, warning = FALSE}
+```{r, fig.align = 'center', fig.show = TRUE, eval = TRUE}
 #| label: fig-showhwe
 #| fig-cap: "Hardy-Weinberg Equilibrium p-values per stratum."
+#| echo: false
 knitr::include_graphics("img/gwas_dummy/show-hwe.png")
 ```
 
@@ -218,5 +214,9 @@ plink --bfile dummy_project/clean_inds_data --exclude dummy_project/fail-diffmis
 
 ## A Milestone
 
-Congratulations. You reached a very important milestone. Now that you filtered samples and SNPs, we can finally start the association analyses in @sec-gwas-testing-cocalc.
+Congratulations. You reached a very important milestone. Now that you filtered samples and SNPs, we can finally start the association analyses in @sec-gwas-testing.
 
+<!-- ```{js, echo = FALSE} -->
+<!-- title=document.getElementById('header'); -->
+<!-- title.innerHTML = '<img src="img/_headers/gwas_snp_qc.png" alt="GWAS basics: SNP QC">' + title.innerHTML -->
+<!-- ``` -->

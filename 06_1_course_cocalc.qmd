@@ -1,4 +1,4 @@
-# Getting started - CoCalc {#sec-getting-started-cocalc}
+# Setting up CoCalc {#sec-course-cocalc}
 
 ![](img/headers/women_behind_macbook.png){.chapter-banner fig-alt="Getting started"}
 <!-- ![](img/headers/women_behind_macbook.png){width=100%} -->
@@ -111,7 +111,7 @@ The great thing is, that after a freeze and restart, you can continue from where
 
 In the course we use CoCalc as we can precisely control what is installed and what is not. And you don't have to worry about installing software or libraries. Another advantage is that you can work on the practical from anywhere, as long as you have an internet connection. And lastly, all the data you need is already there, so you don't have to worry about downloading it and we save a lot of space since you will all be working from the same source data.
 
-This practical is associated with both the `R` and `bash` programming language. We use `plink`, which is a Linux-program in the Terminal (see @sec-getting-started-programs-cocalc) and uses `bash`, so `plink` needs a `Bash` kernel. The data from the `plink` analyses are parsed and plotted using `R` code, and so we also need a `R` kernel. 
+This practical is associated with both the `R` and `bash` programming language. We use `plink`, which is a Linux-program in the Terminal (see @sec-getting-started-programs) and uses `bash`, so `plink` needs a `Bash` kernel. The data from the `plink` analyses are parsed and plotted using `R` code, and so we also need a `R` kernel. 
 
 CoCalc has both kernels installed, so you could run both `bash` and `R` code in the same notebook. But the command to make this work is a bit complicated, so we decided to split the `bash` and `R` code into a virtual Terminal for the `bash` codes and a Jupyter Notebook with a `R` kernel for the `R` code. 
 
@@ -272,11 +272,18 @@ knitr::include_graphics("img/cocalc/cocalc_terminal_window_plink.png")
 
 ## This book and CoCalc
 
-This book is designed to be used in conjunction with `bash` and `R` and it was tested on macOS and Linux. Since you're working in CoCalc you always start in 'home', that is `~` - you can navigate there with `cd ~`. All the data are relative to 'home', so they are here: `~/data/shared`. 
+The whole book works from one working folder, `~/primer`, with a `data` folder inside it. On your own computer you create that data yourself (@sec-create-dataset); on CoCalc the course data is already there, in `~/data/shared`. So on CoCalc you only make the working folder once and link the course data into it. Type this in the Terminal:
 
-This means that all the commands in this book are relative to 'home' too. Throughout the book you will find `plink` commands that you can run in the Terminal. You can copy these commands and paste them in the Terminal you just created. And the `R` commands work in the Jupyter Notebook you just created.
+```{.bash filename="Terminal"}
+mkdir -p ~/primer
+ln -s ~/data/shared ~/primer/data
+cd ~/primer
+ls data/
+```
 
-{{< include _opengwas-token.qmd >}}
+From now on, every chapter starts in `~/primer`, and all commands in this book work exactly as written. You can copy the `plink` commands and paste them in the Terminal you just created, and the `R` code works in the Jupyter Notebook you just created; in the notebook, first run `setwd("~/primer")`.
+
+You also need your personal OpenGWAS and LDlink tokens for the post-GWAS chapters; set them up as explained in @sec-opengwas-token and @sec-ldlink-token.
 
 ## Are you ready?
 
@@ -284,5 +291,5 @@ Are you ready? Did you bring coffee and a good dose of energy? Let's start!
 
 Oh, one more thing: you don't worry about saving your notebook or the Terminal, the ones you just created, CoCalc will automatically save these. 
 
-Ok. 'Nough said, let's move on to cover some basics in @sec-gwas-basics-cocalc.
+Ok. 'Nough said, let's move on to the basics in @sec-gwas-basics.
 

@@ -1,4 +1,4 @@
-# WTCCC1: a GWAS on coronary artery disease (CAD) {#sec-wtccc1-assoc-cocalc}
+# WTCCC1: a GWAS on coronary artery disease (CAD) {#sec-wtccc1-assoc}
 <!-- ![](./img/_headers/interactive_plot.png){width=100%} -->
 ```{r, message = FALSE, warning = FALSE, echo = FALSE, eval = TRUE, include = FALSE}
 #| label: load-functions-packages
